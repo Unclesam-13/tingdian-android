@@ -369,8 +369,8 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <h2>难点定位</h2>
     <label class="f">回溯窗口（秒）：按键前多长时间内的词算难点<input type="number" id="lookback" step="0.1" min="0.5" max="6" value="2.2" inputmode="decimal"></label>
     <label class="f">反应延迟（秒）：按键前这段时间忽略<input type="number" id="lag" step="0.05" min="0" max="2" value="0.25" inputmode="decimal"></label>
-    <label class="toggle" hidden><input type="checkbox" id="volMark"> 音量键</label>
-    <label class="toggle"><input type="checkbox" id="vibrate" checked> 标记时震动提示</label>
+    <label class="toggle" id="volGroupWrap"><input type="checkbox" id="volMark"> 练意群时用音量键：下键 = 下一个，上键 = 中文意思</label>
+    <label class="toggle"><input type="checkbox" id="vibrate" checked> 操作时震动提示</label>
   </section>
   <section class="panel">
     <h2>朗读声音</h2>
@@ -1700,9 +1700,19 @@ function syncNative(){
   const playing = !audio.paused;
   const listening = screen === 'work' && ((view === 'listen' && (playing || (pmode === 'sent' && Date.now() < fineGraceUntil))) || (view === 'fine' && (playing || Date.now() < fineGraceUntil)));
   native('setKeepScreenOn', screen === 'work' && !audio.paused);
-  native('setVolumeKeyMark', false);
+  /* 练意群时接管音量键：下键 = 下一个意群，上键 = 显示并朗读中文 */
+  const groupDrill = screen === 'work' && (view === 'drill' || (view === 'fine' && F?.stage === 'group')) && D.list.length > 0;
+  native('setVolumeKeyMark', !!(cfg.volMark && groupDrill));
 }
-window.onVolumeKey = () => false;
+window.onVolumeKey = which => {
+  const groupDrill = screen === 'work' && (view === 'drill' || (view === 'fine' && F?.stage === 'group')) && D.list.length > 0;
+  if (!groupDrill) return false;
+  if (cfg.vibrate) native('vibrate', 20);
+  if (which === 'down') drillGo(1);
+  else { D.cnOnce = true; renderDrill(); drillZh(); }
+  return true;
+};
+if (!NATIVE) $('volGroupWrap').hidden = true;
 
 const marksOf = r => r === S.round ? S.marks : (S.history.find(h => h.round === r)?.marks || []);
 const allMarks = () => [...S.history.flatMap(h => h.marks.map(m => ({m, r:h.round}))), ...S.marks.map(m => ({m, r:S.round}))];
@@ -2634,6 +2644,7 @@ function fineGo(stage, sent, play = true){
   fReveal = false; save(); stopClip(); stopSpeak();
   if (stage === 'group'){ D.src = ''; ensureAiGroups(); }
   renderFine();
+  syncNative();
   $('fStatus').textContent = '';
   if (play) finePlay(false);
 }
@@ -2806,6 +2817,7 @@ function buildDrill(){
   D.list = ks.map(k => ({m: gMark(k)}));
   D.i = Math.min(D.i, Math.max(0, D.list.length-1)); D.reveal = false;
   renderDrill();
+  syncNative();
 }
 $('drillSrc').onchange = e => { D.src = e.target.value; D.i = D.src === 'gall' ? (S.gpos || 0) : 0; buildDrill(); };
 function groupRange(m){
@@ -2833,7 +2845,7 @@ function renderDrill(){
   const t = $('drillText');
   if (!n) $('drillFav').disabled = true;
   if (!n){ t.className = 'hidden-text masked'; t.textContent = D.src === 'gundone' ? '全部意群都熟悉了' : '这里还没有意群'; $('drillAna').innerHTML = ''; $('drillCn').innerHTML = ''; return; }
-  const showCn = D.reveal || $('cnHint').checked;
+  const showCn = D.reveal || D.cnOnce || $('cnHint').checked;
   const a = drillAnaOf(x.m);
   if (showCn && a) $('drillCn').innerHTML = esc(a.phrase_cn || '') + (a.translation ? `<span class="sent">整句：${esc(a.translation)}</span>` : '');
   else if (showCn){
@@ -2858,7 +2870,7 @@ function drillPlay(slow){
   else { const [a,b] = groupRange(x.m); playClip(...wordSpan(a, b), {rate: slow ? 0.7 : 1, id:x.m.id}); }
 }
 function drillGo(d){
-  stopClip(); if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
+  stopClip(); D.cnOnce = false; if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
 function drillZh(){
   const x = D.list[D.i]; if (!x) return;
   const a = drillAnaOf(x.m);

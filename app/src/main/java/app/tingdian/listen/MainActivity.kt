@@ -239,12 +239,13 @@ class MainActivity : Activity() {
         runOnUiThread { web.evaluateJavascript(js, null) }
     }
 
-    /** 盲听播放时，音量键 = “听不懂” */
+    /** 练意群时：音量下键 = 下一个意群，音量上键 = 中文意思（由网页决定何时接管音量键） */
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
         if (volumeMark && (code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP)) {
             if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                web.evaluateJavascript("window.onVolumeKey && onVolumeKey()", null)
+                val which = if (code == KeyEvent.KEYCODE_VOLUME_DOWN) "down" else "up"
+                web.evaluateJavascript("window.onVolumeKey && onVolumeKey('$which')", null)
             }
             return true
         }
