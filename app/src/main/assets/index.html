@@ -170,7 +170,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
 .sheet{position:fixed;inset:0;z-index:50;display:grid;align-items:end;background:color-mix(in srgb,#000 40%,transparent)}
 .sheet .box{background:var(--panel);border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;max-width:720px;width:100%;margin:0 auto}
 .sheet .prev{font:600 20px/1.5 var(--f-display);overflow-wrap:anywhere}
-.types{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.types{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .types button.on{background:var(--mark);border-color:var(--mark);color:var(--mark-ink);font-weight:600}
 .favlist{display:grid;gap:10px}
 .fav{border:1px solid var(--line);border-radius:14px;padding:14px;display:grid;gap:8px;background:var(--panel)}
@@ -180,6 +180,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
 .fav .fsent b{color:var(--ink)}
 .ftag{font-size:12px;font-weight:600;padding:2px 9px;border-radius:999px;background:var(--mark-soft);color:var(--mark)}
 .ftag.t1{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
+.ftag.t3{background:color-mix(in srgb,#7a5af5 16%,transparent);color:#6a4fd8}
 .ftag.t2{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
 .facts button{min-height:40px;padding:6px 8px;font-size:14px}
@@ -368,7 +369,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <h2>难点定位</h2>
     <label class="f">回溯窗口（秒）：按键前多长时间内的词算难点<input type="number" id="lookback" step="0.1" min="0.5" max="6" value="2.2" inputmode="decimal"></label>
     <label class="f">反应延迟（秒）：按键前这段时间忽略<input type="number" id="lag" step="0.05" min="0" max="2" value="0.25" inputmode="decimal"></label>
-    <label class="toggle"><input type="checkbox" id="volMark" checked> 播放时按音量键也算“听不懂”</label>
+    <label class="toggle" hidden><input type="checkbox" id="volMark"> 音量键</label>
     <label class="toggle"><input type="checkbox" id="vibrate" checked> 标记时震动提示</label>
   </section>
   <section class="panel">
@@ -468,8 +469,8 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <b>收藏到收藏夹</b>
     <div class="prev" id="favPrev"></div>
     <div class="cnline" id="favPrevCn"></div>
-    <div class="types" id="favTypes"><button data-t="表达">表达</button><button data-t="连读弱读">连读弱读</button><button data-t="其他">其他</button></div>
-    <label class="f">备注（可不填）<input type="text" id="favNote" placeholder="比如：want to 读成 wanna" autocomplete="off"></label>
+    <div class="types" id="favTypes"><button data-t="生词">生词</button><button data-t="表达">表达</button><button data-t="连读弱读">连读弱读</button><button data-t="其他">其他</button></div>
+    <label class="f">备注（可不填）<input type="text" id="favNote" placeholder="比如：want to 读成 wanna；生词可以记词根或例句" autocomplete="off"></label>
     <div class="grid2"><button id="favCancel">取消</button><button class="primary" id="favSave">收藏</button></div>
   </div>
 </div>
@@ -507,7 +508,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
       <div id="lsRngBox" hidden style="display:grid;gap:6px">
         <span class="hint" id="lsRngText" style="text-align:center"></span>
         <div class="rngbar"><button class="primary" data-r="play">▶ 再听</button><button data-r="slow">慢速</button><button data-r="mean" id="lsMeanBtn">显示含义</button>
-          <button data-r="mark">加入精听</button><button class="favbtn" data-r="fav" id="lsRngFav">☆ 收藏</button><button data-r="close">✕ 取消</button></div>
+          <button class="favbtn" data-r="fav" id="lsRngFav" style="grid-column:span 2">☆ 收藏</button><button data-r="close">✕ 取消</button></div>
         <div id="lsRngInfo"></div>
       </div>
       <span class="hint" style="text-align:center">轻点一个词单独听；长按一个词再滑动，可以选中连续几个词一起听</span>
@@ -521,18 +522,17 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     </div>
     <span class="status" id="listenStatus">按 ▶ 开始盲听，听不懂就按下面的大按钮。</span>
     <div class="grid2">
-      <button id="clearMarks">清空本轮标记</button>
-      <button class="primary" id="toDrill">听完了，分段精听</button>
+      <button class="primary" id="toDrill" style="grid-column:span 2">听完了，分段精听</button>
     </div>
     <div class="selbar" id="selBar" hidden>
       <div class="shead"><span class="stext" id="selText"></span><button class="small" id="selClose" aria-label="取消选择">✕</button></div>
       <div class="sacts">
         <button class="primary" data-sa="play">▶ 原句</button><button data-sa="slow">慢速</button><button data-sa="from">从这里播放</button>
-        <button data-sa="look">查词</button><button data-sa="mark">加入精听</button><button class="favbtn" data-sa="fav">☆ 收藏</button>
+        <button data-sa="look">查词</button><button class="favbtn" data-sa="fav" style="grid-column:span 2">☆ 收藏</button>
       </div>
       <div id="selInfo"></div>
     </div>
-    <div class="markwrap" id="markWrapL"><button class="markbtn" id="markBtn">听不懂<small id="markHint">也可以按音量键</small></button></div>
+    <span id="markWrapL" hidden></span>
   </section>
 
   <!-- 分段精听 -->
@@ -554,12 +554,13 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
       <button id="fPrev">‹ 上一句</button>
       <button class="primary" id="fNext">下一句 ›</button>
     </div>
-    <div class="markwrap" id="fMarkWrap"><button class="markbtn slim" id="fMark">听不懂<small id="fMarkHint">标记这一句里没听懂的地方</small></button></div>
+    <span id="fMarkWrap" hidden></span>
   </section>
 
   <!-- 意群练习 -->
   <section id="drillView" hidden style="display:grid;gap:14px">
     <label class="f">练习范围<select id="drillSrc"></select></label>
+    <span class="hint" id="groupInfo"></span>
     <div class="panel drill" id="drillPanel">
       <div class="row" style="justify-content:space-between">
         <span class="badge" id="drillPos">0 / 0</span>
@@ -567,7 +568,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
         <label class="toggle"><input type="checkbox" id="cnHint"> 先看中文</label>
       </div>
       <div class="seg" role="group" aria-label="发音来源">
-        <button id="srcTts" class="on">标准发音</button><button id="srcOrig">原音频</button>
+        <button id="srcTts" class="on">标准发音</button><button id="srcOrig">原声</button>
       </div>
       <div class="hidden-text" id="drillText">还没有难点</div>
       <div class="drill-cn" id="drillCn"></div>
@@ -586,7 +587,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
       </div>
     </div>
     <span class="hint">先不看文字反复听，实在听不出再点“显示文字”。左右滑动也能切换。</span>
-    <button id="drillRelisten">都熟悉了，重新盲听</button>
+
   </section>
 
   <!-- 复习难点 -->
@@ -601,11 +602,19 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <div id="cards" style="display:grid;gap:12px"></div>
   </section>
 
+  <!-- 这段音频的收藏 -->
+  <section id="wfavView" hidden style="display:grid;gap:12px">
+    <div class="chips" id="wfavChips"></div>
+    <div class="favlist" id="wfavList"></div>
+    <span class="hint">全部音频的收藏在右上角 ★ 里。</span>
+  </section>
+
   <nav class="nav" id="nav">
     <button id="tabListen" class="on"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 14v-2a8 8 0 0 1 16 0v2"/><rect x="3" y="14" width="4" height="7" rx="1.5"/><rect x="17" y="14" width="4" height="7" rx="1.5"/></svg>盲听</button>
     <button id="tabFine"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h13"/><circle cx="19" cy="12" r="1.6"/></svg>分段精听</button>
-    <button id="tabDrill"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span>意群汇总<span class="cnt" id="reviewCount" hidden></span></span></button>
-    <button id="tabReview"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 2 1v15a3 3 0 0 0-2-1H4z"/><path d="M20 4h-6a3 3 0 0 0-2 1v15a3 3 0 0 1 2-1h6z"/></svg>复习难点</button>
+    <button id="tabDrill"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M17 2l3 3-3 3"/><path d="M4 11V9a4 4 0 0 1 4-4h12"/><path d="M7 22l-3-3 3-3"/><path d="M20 13v2a4 4 0 0 1-4 4H4"/></svg><span>意群<span class="cnt" id="reviewCount" hidden></span></span></button>
+    <button id="tabWfav"><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/></svg><span>收藏<span class="cnt" id="wfavCount" hidden></span></span></button>
+    <button id="tabReview" hidden><svg class="ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h6a3 3 0 0 1 2 1v15a3 3 0 0 0-2-1H4z"/><path d="M20 4h-6a3 3 0 0 0-2 1v15a3 3 0 0 1 2-1h6z"/></svg>复习难点</button>
   </nav>
 </main>
 
@@ -693,7 +702,6 @@ $('saveSettings').onclick = () => {
   LS.set('lh:cfg', cfg);
   $('settingsStatus').className = 'status'; $('settingsStatus').textContent = '已保存';
   $('keyWarn').hidden = !!cfg.openaiKey;
-  $('markHint').textContent = cfg.volMark && NATIVE ? '也可以按音量键' : matchMedia('(hover:hover)').matches ? '也可以按空格键' : '听不懂的地方立刻按';
 };
 
 function explainError(err, status){
@@ -878,12 +886,11 @@ async function renderLib(){
   list = list.filter(s => !s.book);      // 听书的各节在书架里
   if (!list.length){ $('lib').innerHTML = '<div class="empty">还没有音频。从上面的每日更新里选一期，或者导入自己的音频。</div>'; return; }
   $('lib').innerHTML = list.map(s => {
-    const all = [...(s.history||[]).flatMap(h => h.marks||[]), ...(s.marks||[])];
-    const undone = all.filter(m => !m.done).length;
+    const pg = sessProgressText(s);
     let meta;
     if (busy.has(s.key)) meta = '<span>正在转写…</span>';
     else if (!s.words?.length) meta = `<span class="warn">${s.err ? '转写失败，点开重试' : '还没转写，点开开始'}</span>`;
-    else meta = (s.source ? `<span>${esc(s.source)}</span>` : '') + `<span>${fmt(s.duration).slice(0,5)}</span><span>第 ${s.round} 轮</span>${undone ? `<span class="warn">${undone} 处未熟悉</span>` : '<span>没有待练难点</span>'}`;
+    else meta = (s.source ? `<span>${esc(s.source)}</span>` : '') + `<span>${fmt(s.duration).slice(0,5)}</span><span>${esc(pg.text)}</span>`;
     return `<div class="item${busy.has(s.key)?' busy':''}" data-key="${esc(s.key)}" role="button" tabindex="0">
       <span class="name">${esc(s.name)}</span>
       <button class="del" data-del="${esc(s.key)}">删除</button>
@@ -980,7 +987,7 @@ const countWords = t => (t.match(/[A-Za-z0-9’']+/g) || []).length;
 async function loadBooks(){ books = (await DB.all('book').catch(() => [])).sort((a, b) => (b.lastOpened || b.added) - (a.lastOpened || a.added)); }
 function bookProgress(b){
   let ready = 0, undone = 0;
-  b.sections.forEach((_, i) => { const s = sessIndex.get(bkKey(b, i)); if (s?.words?.length){ ready++; undone += [...(s.history || []).flatMap(h => h.marks || []), ...(s.marks || [])].filter(m => !m.done).length; } });
+  b.sections.forEach((_, i) => { const s = sessIndex.get(bkKey(b, i)); if (s?.words?.length){ ready++; undone += sessProgressText(s).nf; } });
   return {ready, undone};
 }
 async function renderShelf(){
@@ -989,7 +996,7 @@ async function renderShelf(){
   $('shelf').innerHTML = books.map(b => {
     const p = bookProgress(b);
     return `<button class="bookbtn" data-book="${esc(b.id)}"><span class="spine"></span><span class="t">${esc(b.title)}</span>
-      <span class="m">${b.sections.length} 节 · 约 ${Math.round(b.words / 150)} 分钟 · 已生成 ${p.ready} 节${p.undone ? ` · ${p.undone} 处难点` : ''}</span></button>`;
+      <span class="m">${b.sections.length} 节 · 约 ${Math.round(b.words / 150)} 分钟 · 已生成 ${p.ready} 节${p.undone ? ` · ★${p.undone}` : ''}</span></button>`;
   }).join('');
 }
 $('shelf').onclick = e => { const b = e.target.closest('[data-book]'); if (b) openBook(b.dataset.book); };
@@ -1077,14 +1084,13 @@ function renderBook(){
   const b = curBook; if (!b) return;
   $('bkName').textContent = b.title;
   const p = bookProgress(b);
-  $('bkStats').innerHTML = `<span><b>${b.sections.length}</b>节</span><span><b>${p.ready}</b>已生成</span>${p.undone ? `<span><b>${p.undone}</b>处难点</span>` : ''}`;
+  $('bkStats').innerHTML = `<span><b>${b.sections.length}</b>节</span><span><b>${p.ready}</b>已生成</span>${p.undone ? `<span><b>${p.undone}</b>收藏</span>` : ''}`;
   $('secs').innerHTML = b.sections.map((x, i) => {
     const k = bkKey(b, i), s = sessIndex.get(k), g = genState[k];
     let tag = '<span class="tag">点开生成</span>';
     if (g) tag = `<span class="tag work">${esc(g)}</span>`;
     else if (s?.words?.length){
-      const left = [...(s.history || []).flatMap(h => h.marks || []), ...(s.marks || [])].filter(m => !m.done).length;
-      tag = `<span class="tag ready">第 ${s.round} 轮${left ? ' · ' + left + ' 处' : ''}</span>`;
+      tag = `<span class="tag ready">${esc(sessProgressText(s).text)}</span>`;
     } else if (s?.err) tag = '<span class="tag work">失败，点开重试</span>';
     const preview = x.text.replace(/\s+/g, ' ').slice(x.title && x.text.startsWith(x.title) ? x.title.length : 0, 140).trim();
     return `<button class="sec${g ? ' busy' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="t">${esc(x.title)}</span>${tag}
@@ -1375,8 +1381,7 @@ function renderEps(){
     if (!NATIVE && feedCache[f.id]?.mirrored && !it.cached && !s) tag = '<span class="tag doneTag" style="opacity:.6">仅 App</span>';
     if (b) tag = `<span class="tag">${esc(b)}</span>`;
     else if (s?.words?.length){
-      const left = [...(s.history||[]).flatMap(h => h.marks||[]), ...(s.marks||[])].filter(m => !m.done).length;
-      tag = `<span class="tag doneTag">第 ${s.round} 轮${left ? ' · ' + left + ' 处' : ''}</span>`;
+      tag = `<span class="tag doneTag">${esc(sessProgressText(s).text)}</span>`;
     } else if (s) tag = '<span class="tag">待转写</span>';
     const mins = it.dur ? Math.round(it.dur / 60) + ' 分钟' : '';
     return `<button class="ep${b ? ' busy' : ''}" data-f="${esc(f.id)}" data-g="${esc(it.guid)}">
@@ -1460,7 +1465,7 @@ $('addFeed').onclick = async () => {
 
 /* ---------- 收藏夹：全局，所有音频共用 ---------- */
 let favs = [], favFilter = 'all', favDraft = null, favPrev = 'home';
-const FAV_TYPES = ['表达', '连读弱读', '其他'];
+const FAV_TYPES = ['生词', '表达', '连读弱读', '其他'];
 async function loadFavs(){ favs = (await DB.all('fav').catch(() => [])).sort((a, b) => b.added - a.added); }
 const favKey = (a, b) => S.key + '|' + a + '-' + b;
 const isFav = (a, b) => !!S && favs.some(f => f.key === favKey(a, b));
@@ -1473,12 +1478,12 @@ function sentRangeOf(i){
 function favFromMark(m){
   const [a, b] = groupRange(m);
   if (isFav(a, b)) return removeFav(a, b);
-  openFavSheet(a, b, {cn: m.ana?.phrase_cn, sentCn: m.ana?.translation, note: m.ana?.sound});
+  openFavSheet(a, b, {cn: m.ana?.phrase_cn || m.cn, sentCn: m.ana?.translation || m.sentCn, note: m.ana?.sound});
 }
 function openFavSheet(a, b, extra = {}){
   const [sa, sb, k] = sentRangeOf(a);
   favDraft = {a, b, text: rangeText(a, b), cn: extra.cn || '', sentA: sa, sentB: Math.max(sb, b),
-    sentCn: extra.sentCn || (k >= 0 ? S.sentCn?.[k] : '') || '', aiNote: extra.note || '', type: suggestType(extra.note)};
+    sentCn: extra.sentCn || (k >= 0 ? S.sentCn?.[k] : '') || '', aiNote: extra.note || '', type: a === b ? '生词' : suggestType(extra.note)};
   $('favPrev').textContent = favDraft.text;
   $('favPrevCn').textContent = favDraft.cn;
   $('favNote').value = '';
@@ -1501,14 +1506,14 @@ $('favSave').onclick = async () => {
   favs.unshift(item);
   closeFavSheet();
   if (cfg.vibrate){ if (NATIVE) native('vibrate', 30); else try{ navigator.vibrate?.(30); }catch(e){} }
-  refreshFavButtons();
+  refreshFavButtons(); rerenderFavViews();
   if (!item.cn || !item.aiNote) enrichFav(item);
 };
 async function removeFav(a, b){
   const k = favKey(a, b);
   for (const f of favs.filter(f => f.key === k)) await DB.del('fav', f.id).catch(() => {});
   favs = favs.filter(f => f.key !== k);
-  refreshFavButtons();
+  refreshFavButtons(); rerenderFavViews();
 }
 function refreshFavButtons(){
   if (screen !== 'work') return;
@@ -1528,7 +1533,7 @@ async function enrichFav(item){
     if (!item.sentCn) item.sentCn = j.sentCn || '';
     if (!item.aiNote) item.aiNote = j.note || '';
     await DB.put('fav', item.id, item);
-    if (screen === 'fav') renderFavs();
+    rerenderFavViews();
   }catch(e){}
 }
 
@@ -1548,8 +1553,11 @@ function renderFavs(){
   const list = favShown();
   $('favPlayAll').disabled = !list.length;
   if (!list.length){ $('favList').innerHTML = `<div class="empty">${favs.length ? '这个分类里还没有收藏。' : '还没有收藏。在意群练习、复习难点或逐句听里点“☆ 收藏”，把听懂的表达和连读弱读存到这里。'}</div>`; return; }
-  $('favList').innerHTML = list.map(f => {
-    const tcls = f.type === '连读弱读' ? 't1' : f.type === '其他' ? 't2' : '';
+  $('favList').innerHTML = favCardsHtml(list);
+}
+function favCardsHtml(list){
+  return list.map(f => {
+    const tcls = f.type === '连读弱读' ? 't1' : f.type === '其他' ? 't2' : f.type === '生词' ? 't3' : '';
     const sentHtml = esc(f.sent).replace(/&lt;&lt;(.*?)&gt;&gt;/g, '<b>$1</b>');
     const d = new Date(f.added);
     return `<div class="fav${favPlayingId === f.id ? ' playing' : ''}" data-id="${f.id}">
@@ -1564,6 +1572,14 @@ function renderFavs(){
         <button data-fa="zh">中文</button><button data-fa="type">换分类</button><button data-fa="del">删除</button>
       </div></div>`;
   }).join('');
+}
+/* 收藏变化后，刷新所有显示收藏的地方 */
+function rerenderFavViews(){
+  if (screen === 'fav') renderFavs();
+  if (screen === 'work' && S){
+    if (view === 'wfav') renderWfav();
+    renderStats(); renderTicks(); markHardInTranscript();
+  }
 }
 $('favChips').onclick = e => { const c = e.target.closest('[data-ft]'); if (!c) return; favFilter = c.dataset.ft; renderFavs(); };
 function favPlayOrig(f, rate = 1){
@@ -1583,7 +1599,7 @@ function favPlayOrig(f, rate = 1){
   });
 }
 let delArmed = null;
-$('favList').onclick = async e => {
+async function favClick(e){
   const b = e.target.closest('[data-fa]'); if (!b) return;
   const f = favs.find(x => x.id === b.closest('.fav').dataset.id); if (!f) return;
   const a = b.dataset.fa;
@@ -1592,12 +1608,26 @@ $('favList').onclick = async e => {
   if (a === 'slow') favPlayOrig(f, 0.7);
   if (a === 'tts') speak(f.text, 0.85);
   if (a === 'zh') speakZh([f.cn, f.sentCn !== f.cn ? f.sentCn : '']);
-  if (a === 'type'){ f.type = FAV_TYPES[(FAV_TYPES.indexOf(f.type) + 1) % FAV_TYPES.length]; await DB.put('fav', f.id, f); renderFavs(); }
+  if (a === 'type'){ f.type = FAV_TYPES[(FAV_TYPES.indexOf(f.type) + 1) % FAV_TYPES.length]; await DB.put('fav', f.id, f); rerenderFavViews(); }
   if (a === 'del'){
-    if (delArmed !== f.id){ delArmed = f.id; b.textContent = '确认删除'; b.style.color = 'var(--err)'; setTimeout(() => { if (delArmed === f.id){ delArmed = null; renderFavs(); } }, 3000); return; }
-    delArmed = null; await DB.del('fav', f.id); favs = favs.filter(x => x !== f); renderFavs();
+    if (delArmed !== f.id){ delArmed = f.id; b.textContent = '确认删除'; b.style.color = 'var(--err)'; setTimeout(() => { if (delArmed === f.id){ delArmed = null; rerenderFavViews(); } }, 3000); return; }
+    delArmed = null; await DB.del('fav', f.id); favs = favs.filter(x => x !== f); rerenderFavViews();
   }
-};
+}
+$('favList').onclick = favClick;
+$('wfavList').onclick = favClick;
+/* 练习页里的“收藏”：只显示这段音频的收藏 */
+let wfavFilter = 'all';
+function renderWfav(){
+  const mine = sessFavs();
+  $('wfavChips').innerHTML = ['all', ...FAV_TYPES].map(t => {
+    const n = t === 'all' ? mine.length : mine.filter(f => f.type === t).length;
+    return `<button class="chip${wfavFilter === t ? ' on' : ''}" data-ft="${t}">${t === 'all' ? '全部' : t} ${n}</button>`;
+  }).join('');
+  const list = wfavFilter === 'all' ? mine : mine.filter(f => f.type === wfavFilter);
+  $('wfavList').innerHTML = list.length ? favCardsHtml(list) : `<div class="empty">${mine.length ? '这个分类里还没有收藏。' : '这段音频还没有收藏。在明听、一句一句、意群或分段精听里选中词句后点“☆ 收藏”。'}</div>`;
+}
+$('wfavChips').onclick = e => { const c = e.target.closest('[data-ft]'); if (!c) return; wfavFilter = c.dataset.ft; renderWfav(); };
 /* 连续播放：原声 → 停顿 →（可选中文）→ 下一条 */
 async function favPlayAll(){
   const list = favShown(); if (!list.length) return;
@@ -1637,20 +1667,23 @@ function openWorkspace(){
   show('work');
   if (!S.sents?.length || !S.wdisp){ S.sents = buildSentences(); save(); }   // 顺便把标点对齐回字幕
   S.sentCn = S.sentCn || {};
+  ensureGroups(); groupMsg = '';
+  setTimeout(() => ensureAiGroups(), 0);
   sel = null;
   renderTranscript(); renderTicks(); renderStats(); setView('listen'); setListenMode(lmode);
 }
 function setView(v){
   if (typeof lwStop === 'function'){ lwStop(); clearTimeout(lsAutoT); }
   view = v; stopClip(); stopSpeak(); if (v !== 'listen' && sel){ sel = null; renderSel(); }
-  for (const k of ['listen','fine','review','drill']){
+  for (const k of ['listen','fine','review','drill','wfav']){
     $(k+'View').hidden = v !== k;
     $('tab'+k[0].toUpperCase()+k.slice(1)).classList.toggle('on', v===k);
   }
   if (v !== 'listen') audio.pause();
   if (v === 'review'){ renderRoundSel(); renderCards(); }
   if (v !== 'fine') restoreDrillPanel();
-  if (v === 'drill'){ if (D.src === 'fine' || !D.src) D.src = 'undone'; renderDrillSrc(); buildDrill(); }
+  if (v === 'drill'){ if (D.src !== 'gall' && D.src !== 'gundone'){ D.src = 'gall'; D.i = S.gpos || 0; } renderDrillSrc(); buildDrill(); ensureAiGroups(); }
+  if (v === 'wfav') renderWfav();
   if (v === 'fine') openFine();
   syncNative();
   window.scrollTo(0,0);
@@ -1658,6 +1691,7 @@ function setView(v){
 $('tabListen').onclick = () => setView('listen');
 $('tabReview').onclick = () => setView('review');
 $('tabDrill').onclick = () => setView('drill');
+$('tabWfav').onclick = () => setView('wfav');
 $('tabFine').onclick = () => setView('fine');
 
 /* 告诉安卓外壳：现在是否保持亮屏、音量键是否用来标记 */
@@ -1666,9 +1700,9 @@ function syncNative(){
   const playing = !audio.paused;
   const listening = screen === 'work' && ((view === 'listen' && (playing || (pmode === 'sent' && Date.now() < fineGraceUntil))) || (view === 'fine' && (playing || Date.now() < fineGraceUntil)));
   native('setKeepScreenOn', screen === 'work' && !audio.paused);
-  native('setVolumeKeyMark', !!(listening && cfg.volMark));
+  native('setVolumeKeyMark', false);
 }
-window.onVolumeKey = () => { view === 'fine' ? fineMark() : addMark(); return true; };
+window.onVolumeKey = () => false;
 
 const marksOf = r => r === S.round ? S.marks : (S.history.find(h => h.round === r)?.marks || []);
 const allMarks = () => [...S.history.flatMap(h => h.marks.map(m => ({m, r:h.round}))), ...S.marks.map(m => ({m, r:S.round}))];
@@ -1685,10 +1719,16 @@ $('roundSel').onchange = e => { reviewRound = +e.target.value; stopClip(); rende
 $('toDrill').onclick = () => setView('fine');
 
 function renderStats(){
-  const done = S.marks.filter(m => m.done).length;
-  const hist = S.history.map(h => h.count).concat(S.marks.length).join(' → ');
-  $('stats').innerHTML = `<span><b>${S.round}</b>轮</span><span><b>${S.marks.length}</b>处难点</span><span><b>${done}</b>已熟悉</span>` + (S.history.length ? `<span>每轮难点：${esc(hist)}</span>` : '');
-  $('reviewCount').hidden = !S.marks.length; $('reviewCount').textContent = S.marks.length;
+  const gt = S.groups?.length || 0, gd = Object.values(S.gdone || {}).filter(Boolean).length, nf = sessFavs().length;
+  $('stats').innerHTML = `<span><b>${S.sents?.length || 0}</b>句</span><span><b>${gt}</b>个意群</span><span><b>${gd}</b>已熟悉</span><span><b>${nf}</b>收藏</span>`;
+  $('reviewCount').hidden = true;
+  $('wfavCount').hidden = !nf; $('wfavCount').textContent = nf;
+}
+/* 列表里显示的练习进度：意群熟悉数 + 收藏数 */
+function sessProgressText(s){
+  const gt = s.groups?.length || 0, gd = Object.values(s.gdone || {}).filter(Boolean).length;
+  const nf = favs.filter(f => f.sess === s.key).length;
+  return {gt, gd, nf, text: gt ? `意群 ${gd}/${gt}${nf ? ' · ★' + nf : ''}` : (nf ? `★${nf}` : '已转写')};
 }
 
 /* ---------- 播放器 ---------- */
@@ -1756,10 +1796,10 @@ $('pmode').onclick = e => { const b = e.target.closest('[data-p]'); if (b) setPl
 function renderLs(){
   if (!S?.sents?.length) return;
   const k = LS_K(), {a, b} = S.sents[k];
-  const hard = new Set(S.marks.flatMap(m => m.idx));
+  const hard = favIdxSet();
   $('lsPos').textContent = `第 ${k + 1} / ${S.sents.length} 句`;
-  const nm = S.marks.filter(m => m.idx.some(i => i >= a && i <= b)).length;
-  $('lsMarks').textContent = nm ? `这句标记了 ${nm} 处` : '';
+  const nm = sessFavs().filter(f => f.b >= a && f.a <= b).length;
+  $('lsMarks').textContent = nm ? `这句有 ${nm} 条收藏` : '';
   $('lsMarks').style.color = nm ? 'var(--mark)' : '';
   let h = '';
   for (let i = a; i <= b; i++){
@@ -2045,7 +2085,6 @@ function renderSel(){
   const fv = isFav(sel.a, sel.b), fb = $('selBar').querySelector('[data-sa="fav"]');
   fb.textContent = fv ? '★ 已收藏' : '☆ 收藏'; fb.classList.toggle('on', fv);
   const inMark = S.marks.some(m => m.idx[0] === sel.a && m.idx[m.idx.length - 1] === sel.b);
-  $('selBar').querySelector('[data-sa="mark"]').textContent = inMark ? '✓ 已在精听' : '加入精听';
   const lk = S.lookups?.[sel.a + '-' + sel.b];
   $('selInfo').innerHTML = lk ? lookupHtml(lk) : '';
 }
@@ -2106,13 +2145,20 @@ async function lookupSel(){
   try{ await fetchLookup(a, b); if (sel && sel.a === a && sel.b === b) renderSel(); }
   catch(err){ if (sel && sel.a === a && sel.b === b) $('selInfo').innerHTML = `<span class="status err">查询失败：${esc(err.message)}</span>`; }
 }
+/* 这段音频里已收藏的词（用来在字幕、句子里做标记） */
+function favIdxSet(){
+  const set = new Set(); if (!S) return set;
+  for (const f of favs) if (f.sess === S.key) for (let i = f.a; i <= f.b; i++) set.add(i);
+  return set;
+}
+const sessFavs = () => S ? favs.filter(f => f.sess === S.key) : [];
 function markHardInTranscript(){
-  const hard = new Set(S.marks.flatMap(m => m.idx));
+  const hard = favIdxSet();
   $('transcript').querySelectorAll('.w').forEach(el => el.classList.toggle('hard', hard.has(+el.dataset.i)));
 }
 function renderTicks(){
   const tl = $('timeline'); tl.querySelectorAll('.tick').forEach(n => n.remove());
-  for (const m of S.marks){ const d = document.createElement('div'); d.className = 'tick'; d.style.left = (m.t/dur()*100)+'%'; tl.appendChild(d); }
+  for (const f of sessFavs()){ const d = document.createElement('div'); d.className = 'tick'; d.style.left = (f.t0/dur()*100)+'%'; tl.appendChild(d); }
 }
 audio.onloadedmetadata = () => { if (S) renderTicks(); };
 
@@ -2166,7 +2212,7 @@ function pushMark(t, idx, extra = {}){
   if (cfg.vibrate){ if (NATIVE) native('vibrate', 40); else try{ navigator.vibrate?.(40); }catch(e){} }
   return m;
 }
-function flash(btn){ btn.classList.add('flash'); setTimeout(() => btn.classList.remove('flash'), 140); }
+function flash(btn){ if (!btn) return; btn.classList.add('flash'); setTimeout(() => btn.classList.remove('flash'), 140); }
 function addMark(){
   if (!S || screen !== 'work' || view !== 'listen') return;
   const t = audio.currentTime;
@@ -2191,12 +2237,11 @@ function addMark(){
   $('listenStatus').textContent = `已标记 ${fmt(t)}（共 ${S.marks.length} 处）`;
 }
 /* pointerdown 比 click 更快响应，减少按键延迟 */
-$('markBtn').addEventListener('pointerdown', e => { e.preventDefault(); addMark(); });
-$('markBtn').addEventListener('keydown', e => { if (e.key === 'Enter') addMark(); });
+
 document.addEventListener('keydown', e => {
   if (['INPUT','SELECT','TEXTAREA'].includes(e.target.tagName) || screen !== 'work') return;
   if (view === 'listen'){
-    if (e.code === 'Space'){ e.preventDefault(); addMark(); }
+    if (e.code === 'Space'){ e.preventDefault(); pmode === 'sent' ? lsPlay(false) : togglePlay(); return; }
     if (pmode === 'sent'){
       if (e.key === 'p' || e.key === 'P' || e.key === 'Enter') lsPlay(false);
       else if (e.key === 's' || e.key === 'S') lsPlay(true);
@@ -2208,7 +2253,7 @@ document.addEventListener('keydown', e => {
     }
     if (e.key === 'p' || e.key === 'P') togglePlay();
   } else if (view === 'fine' && F?.stage !== 'group'){
-    if (e.code === 'Space'){ e.preventDefault(); fineMark(); }
+    if (e.code === 'Space'){ e.preventDefault(); finePlay(false); }
     else if (e.key === 'p' || e.key === 'P' || e.key === 'Enter') finePlay(false);
     else if (e.key === 's' || e.key === 'S') finePlay(true);
     else if (e.key === 'h' || e.key === 'H') $('fReveal').click();
@@ -2224,12 +2269,7 @@ document.addEventListener('keydown', e => {
     else if (e.key === 'ArrowLeft') drillGo(-1);
   }
 });
-let clearArmed = false;
-$('clearMarks').onclick = () => {
-  if (!clearArmed){ clearArmed = true; $('clearMarks').textContent = '再点一次确认清空'; setTimeout(() => { clearArmed = false; $('clearMarks').textContent = '清空本轮标记'; }, 3000); return; }
-  clearArmed = false; $('clearMarks').textContent = '清空本轮标记';
-  S.marks = []; save(); renderTicks(); renderStats(); markHardInTranscript(); $('listenStatus').textContent = '本轮标记已清空';
-};
+
 
 /* ---------- 片段播放 ---------- */
 function ctxRange(m){ const a = Math.max(0, m.idx[0]-7), b = Math.min(S.words.length-1, m.idx[m.idx.length-1]+7); return [a,b]; }
@@ -2287,11 +2327,11 @@ function renderAna(m){
   const words = (a.words||[]).map(w => `<div class="wchip"><span class="wd"><b>${esc(w.word)}</b><span class="ipa">${esc(w.ipa||'')}</span><span class="mn">${esc(w.meaning||'')}</span></span>
       <button data-act="wplay" data-id="${m.id}" data-w="${esc(w.word)}">原声</button><button data-act="tts" data-w="${esc(w.word)}">标准</button></div>`).join('');
   return `<div class="ana">
-    ${a.phrase ? `<div><b>难点：</b>${esc(a.phrase)}${a.phrase_cn ? ` <span class="cnline">${esc(a.phrase_cn)}</span>` : ''}</div>` : ''}
+    ${a.phrase ? `<div><b>意群：</b>${esc(a.phrase)}${a.phrase_cn ? ` <span class="cnline">${esc(a.phrase_cn)}</span>` : ''}</div>` : ''}
     ${a.translation ? `<div class="tr">整句：${esc(a.translation)}</div>` : ''}
     ${(a.phrase_cn || a.translation) ? `<div class="row"><button class="small" data-act="zh" data-id="${m.id}">中文朗读</button></div>` : ''}
     <div class="wl">${words}</div>
-    ${a.sound ? `<div class="sound"><b>为什么难听懂：</b>${esc(a.sound)}</div>` : ''}
+    ${a.sound ? `<div class="sound"><b>发音要点：</b>${esc(a.sound)}</div>` : ''}
     ${a.tip ? `<div class="hint">练习建议：${esc(a.tip)}</div>` : ''}
   </div>`;
 }
@@ -2334,9 +2374,9 @@ $('analyzeAll').onclick = () => analyze(marksOf(reviewRound).filter(m => !m.ana)
 const aiKey = () => cfg.aiProvider === 'claude' ? cfg.claudeKey : cfg.openaiKey;
 async function analyze(list){
   const st = (view === 'drill' || view === 'fine') ? $('drillStatus') : $('reviewStatus');
-  if (!list.length){ st.textContent = '这一轮的难点都已分析过'; return; }
+  if (!list.length){ st.textContent = '都已经讲解过了'; return; }
   if (!aiKey()){ st.className = 'status err'; st.textContent = '请先在设置里填写 AI 分析用的 API Key'; return; }
-  st.className = 'status'; st.textContent = `正在分析 ${list.length} 处难点…`;
+  st.className = 'status'; st.textContent = list.length > 1 ? `正在讲解 ${list.length} 处…` : '正在讲解…';
   list.forEach(m => m._busy = true);
   const items = list.map(m => {
     const [a,b] = ctxRange(m);
@@ -2347,9 +2387,14 @@ async function analyze(list){
   const user = '请分析下面的难点，返回格式：{"items":[{"id":"原样返回","phrase":"难点所在的意群原文（一个完整的意群，通常 2～6 个词）","phrase_cn":"这个意群在本句中的中文意思","translation":"整句的中文翻译","words":[{"word":"单词","ipa":"/音标/（按口语实际读音）","meaning":"在本句中的中文含义"}],"sound":"为什么听不懂，具体到音变现象，一到两句","tip":"一句跟读或辨音建议"}]}\n\n' + JSON.stringify(items);
   try{
     const json = await callAI(system, user);
-    for (const it of json.items || []){ const m = findMark(it.id); if (m) m.ana = it; }
+    const byId = new Map(list.map(m => [String(m.id), m]));
+    for (const it of json.items || []){
+      const m = byId.get(String(it.id)) || findMark(it.id); if (!m) continue;
+      m.ana = it;
+      if (m._g != null){ S.gana = S.gana || {}; S.gana[m._g] = it; }
+    }
     save(); if (view === 'review') renderCards(); if (view === 'drill' || (view === 'fine' && F?.stage === 'group')) renderDrill();
-    st.textContent = '分析完成';
+    st.textContent = '';
   }catch(err){ st.className = 'status err'; st.textContent = 'AI 分析失败：' + err.message; }
   finally{ list.forEach(m => delete m._busy); }
 }
@@ -2456,7 +2501,8 @@ const partRange = p => [p * F.size, Math.min(S.sents.length, (p + 1) * F.size) -
 const wd = i => S.wdisp?.[i] || S.words[i].w.trim();
 const sentText = k => { const r = []; for (let i = S.sents[k].a; i <= S.sents[k].b; i++) r.push(wd(i)); return r.join(' '); };
 const sentOf = i => S.sents.findIndex(x => i >= x.a && i <= x.b);
-const sentMarks = k => { const {a, b} = S.sents[k]; return S.marks.filter(m => m.idx.some(i => i >= a && i <= b)); };
+/* 句子里的收藏（原来是“听不懂”标记，现在改为显示收藏） */
+const sentMarks = k => { const {a, b} = S.sents[k]; return sessFavs().filter(f => f.b >= a && f.a <= b).map(f => ({idx: Array.from({length: f.b - f.a + 1}, (_, x) => f.a + x)})); };
 const masked = t => t.split(' ').map(w => '•'.repeat(Math.min(w.length, 7))).join(' ');
 
 function openFine(){
@@ -2481,7 +2527,7 @@ function renderFine(){
     const [a, b] = partRange(p); const us = new Set();
     for (let k = a; k <= b; k++) sentMarks(k).forEach(m => us.add(m));
     const cnt = us.size;
-    const sub = F.done[p] ? '✓' : cnt ? `<span class="dot">●${cnt}</span>` : '&nbsp;';
+    const sub = F.done[p] ? '✓' : cnt ? `<span class="dot">★${cnt}</span>` : '&nbsp;';
     return `<button class="pchip${p === F.part ? ' on' : ''}${F.done[p] ? ' done' : ''}" data-p="${p}">${p + 1}<small>${sub}</small></button>`;
   }).join('');
   $('fParts').querySelector('.pchip.on')?.scrollIntoView({block: 'nearest', inline: 'center'});
@@ -2495,11 +2541,11 @@ function renderFine(){
   const inGroup = F.stage === 'group';
   $('fCtrls').hidden = inGroup; $('fMarkWrap').hidden = inGroup;
   if (inGroup){
-    const pm = partMarks();
-    const left = pm.filter(m => !m.done).length;
-    body = pm.length
-      ? `<div class="row" style="justify-content:space-between"><b>这一段的难点</b><span class="hint">${pm.length - left} / ${pm.length} 已熟悉</span></div><span class="hint">不看文字反复听，实在听不出再点“显示文字”。练熟一个就点“标为熟悉”。</span>`
-      : `<div class="empty">这一段没有标记难点，可以直接整段复听。</div>`;
+    ensureGroups();
+    const pg = partGroupIdx(), left = pg.filter(k => !S.gdone?.[k]).length;
+    body = pg.length
+      ? `<div class="row" style="justify-content:space-between"><b>这一段的意群</b><span class="hint">${pg.length - left} / ${pg.length} 已熟悉</span></div><span class="hint">一个意群一个意群地听：先不看文字，听不出再点“显示文字”。练熟一个就点“标为熟悉”。</span>`
+      : `<div class="empty">这一段没有意群。</div>`;
   } else if (F.stage === 'sent'){
     const k = Math.min(Math.max(F.sent, s0), s1); F.sent = k;
     const {a, b} = S.sents[k];
@@ -2508,21 +2554,21 @@ function renderFine(){
       ? S.words.slice(a, b + 1).map((w, x) => `<span class="w${hard.has(a + x) ? ' sel' : ''}${fPick.start === a + x ? ' pick' : ''}" data-i="${a + x}">${esc(wd(a + x))}</span>`).join(' ')
       : esc(masked(sentText(k)));
     const nm = sentMarks(k).length;
-    body = `<div class="row" style="justify-content:space-between"><span class="badge">本段第 ${k - s0 + 1} / ${s1 - s0 + 1} 句</span>${nm ? `<span class="hint" style="color:var(--mark)">已标记 ${nm} 处</span>` : ''}</div>
+    body = `<div class="row" style="justify-content:space-between"><span class="badge">本段第 ${k - s0 + 1} / ${s1 - s0 + 1} 句</span>${nm ? `<span class="hint" style="color:var(--mark)">已收藏 ${nm} 处</span>` : ''}</div>
       <div class="sent"><div class="tx${fReveal ? '' : ' masked'}">${tx}</div>${fReveal ? `<div class="cn">${esc(S.sentCn[k] || '')}</div>` : ''}</div>
       ${fReveal ? `<div class="grid2"><button class="small favbtn${isFav(a, b) ? ' on' : ''}" data-fact="sent">${isFav(a, b) ? '★ 已收藏整句' : '☆ 收藏整句'}</button><button class="small${fPick.on ? ' on' : ''}" data-fact="pick">${fPick.on ? '取消选取' : '选取片段收藏'}</button></div>
-      <span class="hint" style="text-align:center">${fPick.on ? (fPick.start == null ? '点这个片段的第一个词' : '再点这个片段的最后一个词') : '点单词可以把它加入或移出难点'}</span>` : ''}`;
+      <span class="hint" style="text-align:center">${fPick.on ? (fPick.start == null ? '点这个片段的第一个词' : '再点这个片段的最后一个词') : '点一个词可以单独听它'}</span>` : ''}`;
   } else {
     body = `<div class="slist">` + Array.from({length: s1 - s0 + 1}, (_, x) => {
       const k = s0 + x, nm = sentMarks(k).length;
       const hard = new Set(sentMarks(k).flatMap(m => m.idx));
       const tx = fReveal ? S.words.slice(S.sents[k].a, S.sents[k].b + 1).map((w, y) => hard.has(S.sents[k].a + y) ? `<mark class="w sel" style="color:inherit">${esc(wd(S.sents[k].a + y))}</mark>` : esc(wd(S.sents[k].a + y))).join(' ') : esc(masked(sentText(k)));
-      return `<button class="sl" data-k="${k}"><span class="n">${x + 1}</span><span class="tx${fReveal ? '' : ' masked'}">${tx}${nm ? ` <span class="hm">●${nm}</span>` : ''}</span>${fReveal && S.sentCn[k] ? `<span class="cn">${esc(S.sentCn[k])}</span>` : ''}</button>`;
+      return `<button class="sl" data-k="${k}"><span class="n">${x + 1}</span><span class="tx${fReveal ? '' : ' masked'}">${tx}${nm ? ` <span class="hm">★${nm}</span>` : ''}</span>${fReveal && S.sentCn[k] ? `<span class="cn">${esc(S.sentCn[k])}</span>` : ''}</button>`;
     }).join('') + `</div><span class="hint">${F.stage === 'part' ? '先不看文字把这一段连起来听，没听懂的地方按“听不懂”。点某一句可以直接跳到逐句听。' : '逐句都练过了，再把整段连起来听一遍，确认能听懂。'}</span>`;
   }
   $('fBody').innerHTML = body;
   fLastK = -1;
-  if (inGroup && partMarks().length){
+  if (inGroup && partGroupIdx().length){
     $('fBody').appendChild($('drillPanel'));
     if (D.src !== 'fine' || D.part !== F.part){ D.src = 'fine'; D.part = F.part; D.i = 0; buildDrill(); }
     else renderDrill();
@@ -2532,11 +2578,10 @@ function renderFine(){
     part:  ['‹ 上一段', '逐句听 ›', F.part === 0],
     sent:  [F.sent === s0 ? '‹ 回到整段' : '‹ 上一句', F.sent === s1 ? '练意群 ›' : '下一句 ›', false],
     group: ['‹ 回到逐句', '整段复听 ›', false],
-    again: ['‹ 回到练意群', last ? '全部完成，去汇总 ›' : '听懂了，下一段 ›', false],
+    again: ['‹ 回到练意群', last ? '全部完成，去练意群 ›' : '听懂了，下一段 ›', false],
   }[F.stage];
   $('fPrev').textContent = L[0]; $('fNext').textContent = L[1]; $('fPrev').disabled = L[2];
   $('fReveal').textContent = fReveal ? '隐藏原文' : '显示原文';
-  $('fMarkHint').textContent = F.stage === 'sent' ? '标记这一句里没听懂的地方' : (cfg.volMark && NATIVE ? '也可以按音量键' : '听到没懂的地方立刻按');
   fineControls();
   if (fReveal) translatePart();
 }
@@ -2579,8 +2624,7 @@ function fineMark(){
   $('fStatus').className = 'status'; $('fStatus').textContent = `已标记第 ${k - partRange(F.part)[0] + 1} 句`;
   renderFine();
 }
-$('fMark').addEventListener('pointerdown', e => { e.preventDefault(); fineMark(); });
-$('fMark').addEventListener('keydown', e => { if (e.key === 'Enter') fineMark(); });
+
 $('fPlay').onclick = () => finePlay(false);
 $('fSlow').onclick = () => finePlay(true);
 $('fReveal').onclick = () => { fReveal = !fReveal; renderFine(); };
@@ -2588,7 +2632,7 @@ const partMarks = () => { const [s0, s1] = partRange(F.part); const out = new Se
 function fineGo(stage, sent, play = true){
   F.stage = stage; if (sent != null) F.sent = sent; fPick.on = false; fPick.start = null;
   fReveal = false; save(); stopClip(); stopSpeak();
-  if (stage === 'group'){ D.src = ''; const need = partMarks().filter(m => !m.ana); if (need.length && aiKey()) analyze(need); }
+  if (stage === 'group'){ D.src = ''; ensureAiGroups(); }
   renderFine();
   $('fStatus').textContent = '';
   if (play) finePlay(false);
@@ -2600,7 +2644,7 @@ $('fNext').onclick = () => {
   if (F.stage === 'group') return fineGo('again');
   F.done[F.part] = true;
   if (F.part < partCount() - 1){ F.part++; return fineGo('part', partRange(F.part)[0]); }
-  save(); D.src = 'undone'; D.i = 0; setView('drill');
+  save(); D.src = 'gall'; D.i = 0; setView('drill');
 };
 $('fPrev').onclick = () => {
   const [s0, s1] = partRange(F.part);
@@ -2632,16 +2676,9 @@ $('fBody').onclick = e => {
     openFavSheet(a, b, {sentCn: S.sentCn[F.sent]});
     return;
   }
-  /* 显示原文后，点词把它加入 / 移出这一句的难点 */
-  const i = +w.dataset.i, k = sentOf(i);
-  const m = sentMarks(k).find(m => m.sent === k) || sentMarks(k)[0];
-  if (m && m.idx.includes(i)){
-    m.idx = m.idx.filter(x => x !== i); m.ana = null;
-    if (!m.idx.length) S.marks = S.marks.filter(x => x !== m);
-  } else if (m){ m.idx = [...m.idx, i].sort((a, b) => a - b); m.ana = null; }
-  else S.marks.push({id: Date.now(), t: S.words[i].e + cfg.lag + 0.01, idx: [i], done: false, ana: null, sent: k, part: F.part});
-  S.marks.sort((a, b) => a.t - b.t);
-  save(); renderTicks(); renderStats(); markHardInTranscript(); renderFine();
+  /* 显示原文后，点一个词就单独听这个词 */
+  const i = +w.dataset.i;
+  playClip(...wordSpan(i, i), {id: 'fw', rate: 0.9});
 };
 /* 显示原文时，把这一段的句子一起翻译成中文（结果会保存） */
 let fTranslating = false;
@@ -2661,32 +2698,119 @@ async function translatePart(){
   finally{ fTranslating = false; }
 }
 
+/* ---------- 意群：按母语者说话、听者理解的自然单位切分 ---------- */
+/* 规则兜底：在标点、较长停顿、连词/介词/从句引导词之前断开，每个意群 2～7 个词 */
+const CHUNK_BEFORE = new Set('and but or so because which who whom whose when where while if although though since unless until after before as than whether in on at for with from about into onto over under through during without within between among against across along around behind beyond like by'.split(' '));
+function ruleGroupsOf(k){
+  const W = S.words, {a, b} = S.sents[k], out = []; let st = a;
+  for (let i = a; i < b; i++){
+    const len = i - st + 1, tok = wd(i), next = norm(W[i + 1].w), gap = W[i + 1].s - W[i].e;
+    if ((len >= 2 && (/[,;:—–]["'”’)\]]*$/.test(tok) || gap > 0.3)) || (len >= 3 && CHUNK_BEFORE.has(next)) || len >= 7){ out.push({a: st, b: i}); st = i + 1; }
+  }
+  out.push({a: st, b});
+  for (let j = out.length - 1; j >= 0 && out.length > 1; j--){        // 单个词并到相邻意群
+    if (out[j].a === out[j].b){ if (j > 0){ out[j - 1].b = out[j].b; out.splice(j, 1); } else { out[1].a = out[0].a; out.splice(0, 1); } }
+  }
+  return out;
+}
+function buildGroups(per){
+  const out = [];
+  S.sents.forEach((_, k) => { for (const g of (per?.[k] || ruleGroupsOf(k))) out.push({a: g.a, b: g.b, cn: g.cn || '', k}); });
+  return out;
+}
+function ensureGroups(){
+  if (!S.groups?.length){ S.groups = buildGroups(null); S.gsrc = 'rule'; S.gdone = {}; S.gana = {}; save(); }
+}
+/* AI 按语义切分（每次 20 句），并带出每个意群和整句的中文；对不上原文的句子退回规则切分 */
+let aiGrouping = null, groupMsg = '';
+function setGroupInfo(t){ groupMsg = t; renderGroupInfo(); }
+function renderGroupInfo(){
+  if (!S || !$('groupInfo')) return;
+  const n = S.groups?.length || 0;
+  $('groupInfo').textContent = groupMsg || (S.gsrc === 'ai' ? `共 ${n} 个意群，由 AI 按语义和说话节奏划分` :
+    aiKey() ? `共 ${n} 个意群（按标点和停顿粗分）` : `共 ${n} 个意群（按标点和停顿粗分；填写 API Key 后会自动用 AI 按语义重新划分）`);
+}
+const GROUP_SYS = '你是英语听力与口语教练。把英文句子按“意群”（thought group）切分：意群是母语者一口气说出、听的人一下子就能理解的意义单位，通常 2～6 个词。一般在介词短语、从句、并列成分、较长主语之后断开；不要拆开固定搭配、动词和紧跟的小品词或宾语代词、冠词/限定词和名词。只输出 JSON。';
+const GROUP_USER = '对每一句只在词与词之间切分，不能改动、增加或删除任何词和标点：把 chunks 按顺序用空格拼起来必须和原句完全一样。同时给出每个意群在本句中的中文意思，以及整句的中文翻译。返回：{"items":[{"i":原样返回的序号,"chunks":["意群1","意群2"],"cn":["意群1的中文","意群2的中文"],"sentCn":"整句中文"}]}\n\n';
+async function aiGroups(sess){
+  const n = sess.sents.length, per = new Array(n).fill(null);
+  for (let s0 = 0; s0 < n; s0 += 20){
+    if (sess !== S) throw new Error('已切换音频');
+    const items = [];
+    for (let k = s0; k < Math.min(n, s0 + 20); k++) items.push({i: k, text: sentText(k)});
+    setGroupInfo(`正在用 AI 按语义划分意群… ${Math.min(n, s0 + 20)} / ${n} 句`);
+    const j = await callAI(GROUP_SYS, GROUP_USER + JSON.stringify(items), 4000);
+    if (sess !== S) throw new Error('已切换音频');
+    for (const it of j.items || []){
+      const k = +it.i; if (!(k >= s0 && k < n)) continue;
+      const {a, b} = S.sents[k];
+      const real = []; for (let i = a; i <= b; i++) if (norm(wd(i))) real.push(i);
+      const chunks = (it.chunks || []).map(c => String(c).trim()).filter(Boolean);
+      const toks = chunks.map(c => c.split(/\s+/).filter(x => norm(x)));
+      const flat = toks.flat();
+      if (flat.length !== real.length || flat.some((x, ix) => norm(x) !== norm(wd(real[ix])))) continue;   // 对不上就用规则切分
+      let q = 0, prevB = a - 1; const gs = [];
+      toks.forEach((t, ci) => {
+        if (!t.length) return;
+        q += t.length;
+        const gb = q === real.length ? b : real[q - 1];
+        gs.push({a: prevB + 1, b: gb, cn: (it.cn || [])[ci] || ''}); prevB = gb;
+      });
+      if (gs.length) per[k] = gs;
+      if (it.sentCn && !S.sentCn[k]) S.sentCn[k] = it.sentCn;
+    }
+  }
+  return per;
+}
+function ensureAiGroups(){
+  renderGroupInfo();
+  if (!S?.groups || S.gsrc === 'ai' || aiGrouping || !aiKey()) return;
+  const sess = S;
+  aiGrouping = aiGroups(sess).then(per => {
+    if (sess !== S) return;
+    const doneKeys = new Set(S.groups.filter((_, k) => S.gdone?.[k]).map(g => g.a + '-' + g.b));
+    S.groups = buildGroups(per); S.gsrc = 'ai'; S.gana = {}; S.gdone = {};
+    S.groups.forEach((g, k) => { if (doneKeys.has(g.a + '-' + g.b)) S.gdone[k] = true; });
+    save(); groupMsg = '';
+    renderStats();
+    if (view === 'drill'){ renderDrillSrc(); buildDrill(); }
+    if (view === 'fine' && F?.stage === 'group'){ D.src = ''; renderFine(); }
+    renderGroupInfo();
+  }).catch(err => { if (sess === S) setGroupInfo(`AI 划分没有完成（${err.message}），先用按标点和停顿粗分的意群`); })
+    .finally(() => { aiGrouping = null; });
+}
+/* 把意群包装成练习面板能用的条目 */
+function gMark(k){
+  const g = S.groups[k], idx = [];
+  for (let i = g.a; i <= g.b; i++) idx.push(i);
+  return {id: 'g' + k, _g: k, idx, done: !!S.gdone?.[k], ana: S.gana?.[k] || null, cn: g.cn, sentCn: S.sentCn?.[g.k] || ''};
+}
+const partGroupIdx = () => { const [s0, s1] = partRange(F.part); return S.groups.map((g, k) => k).filter(k => S.groups[k].k >= s0 && S.groups[k].k <= s1); };
+
 /* ---------- 意群练习 ---------- */
 const D = {src:'undone', list:[], i:0, voice:'tts', reveal:false};
 const norm = s => s.toLowerCase().replace(/[^a-z0-9']/g,'');
 function renderDrillSrc(){
-  const undone = allMarks().filter(x => !x.m.done).length;
-  let opts = `<option value="undone">所有轮次中未熟悉的（${undone}）</option><option value="${S.round}">第 ${S.round} 轮（当前，${S.marks.length}）</option>`;
-  opts += [...S.history].reverse().map(h => `<option value="${h.round}">第 ${h.round} 轮（${h.marks.length}）</option>`).join('');
-  opts += `<option value="all">所有轮次全部（${allMarks().length}）</option>`;
-  $('drillSrc').innerHTML = opts;
+  ensureGroups();
+  const gt = S.groups.length, gu = S.groups.filter((_, k) => !S.gdone?.[k]).length;
+  $('drillSrc').innerHTML = `<option value="gall">全部意群，按顺序（${gt}）</option><option value="gundone">还没熟悉的（${gu}）</option>`;
   $('drillSrc').value = D.src;
-  if ($('drillSrc').value !== D.src){ D.src = 'undone'; $('drillSrc').value = 'undone'; }
+  if ($('drillSrc').value !== D.src){ D.src = 'gall'; $('drillSrc').value = 'gall'; }
 }
 function buildDrill(){
-  let list;
-  if (D.src === 'fine') list = partMarks().map(m => ({m, r: S.round}));
-  else if (D.src === 'undone') list = allMarks().filter(x => !x.m.done);
-  else if (D.src === 'all') list = allMarks();
-  else list = marksOf(+D.src).map(m => ({m, r:+D.src}));
-  const seen = new Set();
-  D.list = list.filter(x => { const k = x.m.idx.join(','); if (seen.has(k)) return false; seen.add(k); return true; });
+  ensureGroups();
+  let ks;
+  if (D.src === 'fine') ks = partGroupIdx();
+  else if (D.src === 'gundone') ks = S.groups.map((_, k) => k).filter(k => !S.gdone?.[k]);
+  else ks = S.groups.map((_, k) => k);
+  D.list = ks.map(k => ({m: gMark(k)}));
   D.i = Math.min(D.i, Math.max(0, D.list.length-1)); D.reveal = false;
   renderDrill();
 }
-$('drillSrc').onchange = e => { D.src = e.target.value; D.i = 0; buildDrill(); };
+$('drillSrc').onchange = e => { D.src = e.target.value; D.i = D.src === 'gall' ? (S.gpos || 0) : 0; buildDrill(); };
 function groupRange(m){
   let a = m.idx[0], b = m.idx[m.idx.length-1];
+  if (m._g != null) return [a, b];
   const ph = (m.ana?.phrase || '').split(/\s+/).map(norm).filter(Boolean);
   if (ph.length){
     const lo = Math.max(0, a-10), hi = Math.min(S.words.length-1, b+10);
@@ -2697,16 +2821,20 @@ function groupRange(m){
   return [a,b];
 }
 const groupText = m => { const [a,b] = groupRange(m); return S.words.slice(a,b+1).map(w => w.w.trim()).join(' '); };
+const groupShow = m => { const [a,b] = groupRange(m); return rangeText(a, b); };
+/* 意群自带的中文（AI 划分时给出）在没有详细讲解时也能显示 */
+const drillAnaOf = m => m.ana || (m.cn || m.sentCn ? {phrase_cn: m.cn || '', translation: m.sentCn || ''} : null);
 function renderDrill(){
   const n = D.list.length, x = D.list[D.i];
-  $('drillPos').textContent = n ? `${D.i+1} / ${n} · 第${x.r}轮` : '0 / 0';
+  $('drillPos').textContent = n ? `${D.i+1} / ${n}` + (x.m._g != null ? ` · 第 ${S.groups[x.m._g].k + 1} 句` : '') : '0 / 0';
+  if (D.src === 'gall') S.gpos = D.i;
   $('srcTts').classList.toggle('on', D.voice === 'tts'); $('srcOrig').classList.toggle('on', D.voice === 'orig');
   for (const id of ['drillPlay','drillSlow','drillZh','drillReveal','drillPrev','drillNext','drillDone']) $(id).disabled = !n;
   const t = $('drillText');
   if (!n) $('drillFav').disabled = true;
-  if (!n){ t.className = 'hidden-text masked'; t.textContent = D.src === 'undone' ? '全部熟悉了，可以重新盲听' : '这个范围里没有难点'; $('drillAna').innerHTML = ''; $('drillCn').innerHTML = ''; return; }
+  if (!n){ t.className = 'hidden-text masked'; t.textContent = D.src === 'gundone' ? '全部意群都熟悉了' : '这里还没有意群'; $('drillAna').innerHTML = ''; $('drillCn').innerHTML = ''; return; }
   const showCn = D.reveal || $('cnHint').checked;
-  const a = x.m.ana;
+  const a = drillAnaOf(x.m);
   if (showCn && a) $('drillCn').innerHTML = esc(a.phrase_cn || '') + (a.translation ? `<span class="sent">整句：${esc(a.translation)}</span>` : '');
   else if (showCn){
     $('drillCn').innerHTML = `<span class="sent">${x.m._busy ? '正在生成中文翻译…' : '还没有中文翻译'}</span>`;
@@ -2715,13 +2843,13 @@ function renderDrill(){
   const text = groupText(x.m);
   if (D.voice === 'tts') prefetchTts(text, 'en');
   t.className = 'hidden-text' + (D.reveal ? '' : ' masked');
-  t.textContent = D.reveal ? text : text.split(' ').map(w => '•'.repeat(Math.min(w.length, 8))).join('  ');
+  t.textContent = D.reveal ? groupShow(x.m) : text.split(' ').map(w => '•'.repeat(Math.min(w.length, 8))).join('  ');
   $('drillReveal').textContent = D.reveal ? '隐藏文字' : '显示文字';
   const fv = isFav(...groupRange(x.m));
   $('drillFav').textContent = fv ? '★ 已收藏' : '☆ 收藏'; $('drillFav').classList.toggle('on', fv); $('drillFav').disabled = false;
   $('drillDone').textContent = x.m.done ? '已熟悉 ✓' : '标为熟悉';
   $('drillDone').classList.toggle('on', !!x.m.done);
-  $('drillAna').innerHTML = D.reveal ? (a ? renderAna(x.m) : `<div class="row"><span class="hint grow">这个难点还没有 AI 讲解</span><button class="small" id="drillAnaBtn">AI 分析</button></div>`) : '';
+  $('drillAna').innerHTML = D.reveal ? (x.m.ana ? renderAna(x.m) : `<div class="row"><span class="hint grow">想知道这个意群怎么连读、弱读，每个词什么意思？</span><button class="small" id="drillAnaBtn">AI 讲解</button></div>`) : '';
   const ab = $('drillAnaBtn'); if (ab) ab.onclick = () => analyze([x.m]);
 }
 function drillPlay(slow){
@@ -2729,10 +2857,11 @@ function drillPlay(slow){
   if (D.voice === 'tts'){ stopClip(); speak(groupText(x.m), slow ? 0.6 : 0.9); }
   else { const [a,b] = groupRange(x.m); playClip(...wordSpan(a, b), {rate: slow ? 0.7 : 1, id:x.m.id}); }
 }
-function drillGo(d){ if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
+function drillGo(d){
+  stopClip(); if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
 function drillZh(){
   const x = D.list[D.i]; if (!x) return;
-  const a = x.m.ana;
+  const a = drillAnaOf(x.m);
   if (a && (a.phrase_cn || a.translation)){ stopClip(); speakZh([a.phrase_cn, a.translation]); }
   else { $('drillStatus').textContent = '还没有中文翻译，正在生成…'; if (!x.m._busy) analyze([x.m]); }
 }
@@ -2740,7 +2869,6 @@ $('drillPlay').onclick = () => drillPlay(false);
 $('drillSlow').onclick = () => drillPlay(true);
 $('drillZh').onclick = drillZh;
 $('drillFav').onclick = () => { const x = D.list[D.i]; if (x) favFromMark(x.m); };
-$('drillRelisten').onclick = () => $('relisten').click();
 $('cnHint').onchange = e => { LS.set('lh:cnhint', e.target.checked); renderDrill(); };
 $('cnHint').checked = LS.get('lh:cnhint', false);
 $('drillReveal').onclick = () => { D.reveal = !D.reveal; renderDrill(); };
@@ -2749,9 +2877,12 @@ $('srcOrig').onclick = () => { D.voice = 'orig'; renderDrill(); drillPlay(false)
 $('drillPrev').onclick = () => drillGo(-1);
 $('drillNext').onclick = () => drillGo(1);
 $('drillDone').onclick = () => {
-  const x = D.list[D.i]; if (!x) return; x.m.done = !x.m.done; save(); renderStats();
-  if (view === 'fine'){ renderFine(); if (x.m.done && D.list.some(y => !y.m.done)){ do { D.i = (D.i + 1) % D.list.length; } while (D.list[D.i].m.done); D.reveal = false; renderDrill(); } }
-  else { renderDrillSrc(); renderDrill(); }
+  const x = D.list[D.i]; if (!x) return; x.m.done = !x.m.done;
+  if (x.m._g != null){ S.gdone = S.gdone || {}; S.gdone[x.m._g] = x.m.done; }
+  save(); renderStats();
+  const advance = () => { if (x.m.done && D.list.some(y => !y.m.done)){ do { D.i = (D.i + 1) % D.list.length; } while (D.list[D.i].m.done); D.reveal = false; } };
+  if (view === 'fine'){ renderFine(); advance(); renderDrill(); }
+  else { renderDrillSrc(); advance(); renderDrill(); }
 };
 $('drillAna').onclick = e => { const el = e.target.closest('[data-act]'); if (el) cardAction(el); };
 /* 左右滑动切换意群 */
@@ -2775,8 +2906,7 @@ $('relisten').onclick = () => {
 };
 
 /* ---------- 启动 ---------- */
-$('markHint').textContent = cfg.volMark && NATIVE ? '也可以按音量键' : matchMedia('(hover:hover)').matches ? '也可以按空格键' : '听不懂的地方立刻按';
-if (!NATIVE) $('volMark').closest('label').hidden = true;
+
 document.addEventListener('visibilitychange', () => { if (document.hidden){ audio.pause(); stopSpeak(); } });
 renderLib();
 renderEps();
