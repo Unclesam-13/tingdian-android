@@ -252,6 +252,42 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
 .sound{background:var(--mark-soft);border-radius:10px;padding:8px 10px}
 .small{font-size:13px;min-height:36px;padding:6px 12px}
 
+.homecols,.colA,.colB{display:grid;grid-template-columns:minmax(0,1fr);gap:14px;align-content:start;min-width:0}
+
+/* ---------- 电脑宽屏：按窗口宽度铺开 ---------- */
+@media (min-width: 960px){
+  :root{--side-w:104px}
+  .screen{max-width:1240px;padding-left:32px;padding-right:32px;padding-top:20px;gap:16px}
+  #settingsScreen,#bookImportScreen{max-width:820px}
+  /* 首页：左边每日更新，右边书架和我的音频 */
+  .homecols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
+  /* 列表按宽度自动分多列 */
+  .favlist,#cards,.secs{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));align-items:start}
+  .secs{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))}
+  /* 练习页：底部导航改成左侧竖栏 */
+  #workScreen.work{padding-left:calc(var(--side-w) + 32px);padding-bottom:28px;max-width:1360px}
+  .nav{top:0;bottom:0;right:auto;width:var(--side-w);grid-template-columns:1fr;grid-auto-rows:min-content;align-content:start;gap:4px;padding:84px 8px 16px;border-top:none;border-right:1px solid var(--line)}
+  .nav button{min-height:72px;border-radius:12px;font-size:13px}
+  .nav button.on{background:color-mix(in srgb,var(--accent) 10%,transparent)}
+  .markwrap,.selbar{bottom:16px}
+  .markwrap{display:flex;justify-content:center}
+  .markbtn{max-width:560px}
+  /* 各练习视图：内容居中，不拉得过宽 */
+  #fineView,#drillView{max-width:900px;width:100%;margin:0 auto}
+  #reviewView > :not(#cards){max-width:900px}
+  /* 盲听：没有字幕时一栏居中；明听显示字幕时左右两栏，字幕在右侧整栏 */
+  #listenView{max-width:860px;width:100%;margin:0 auto}
+  #listenView:has(#transcript:not([hidden])){max-width:none;grid-template-columns:minmax(380px,0.85fr) minmax(0,1.15fr);column-gap:28px;align-items:start}
+  #listenView:has(#transcript:not([hidden])) > *{grid-column:1}
+  #listenView:has(#transcript:not([hidden])) > #transcript{grid-column:2;grid-row:1 / span 30;position:sticky;top:16px;max-height:calc(100vh - 40px);font-size:18px;padding:16px 20px}
+  .transcript .cn{font-size:15px}
+  .lsp .ltx{font-size:24px}
+  textarea#bkText{min-height:46vh}
+}
+@media (min-width: 1400px){
+  .favlist,#cards{grid-template-columns:repeat(auto-fill,minmax(380px,1fr))}
+}
+
 @media (hover:hover){ button:hover{border-color:var(--accent)} }
 @media (prefers-reduced-motion:reduce){.markbtn{transition:none}}
 </style>
@@ -271,6 +307,8 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <span class="status">转写字幕用 OpenAI Whisper，需要你自己的 OpenAI API Key。</span>
     <button class="primary" id="keyWarnBtn">去设置</button>
   </div>
+  <div class="homecols">
+  <div class="colA">
   <section class="daily">
     <div class="sechead">
       <h2>每日更新</h2>
@@ -288,7 +326,8 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
       <span class="hint">在苹果播客、小宇宙或 Podnews 上搜到节目后，复制它的 RSS 地址粘贴到这里。</span>
     </div>
   </section>
-
+  </div>
+  <div class="colB">
   <section id="shelfBox" hidden style="display:grid;gap:10px">
     <div class="sechead"><h2>书架</h2></div>
     <div class="shelf" id="shelf"></div>
@@ -302,6 +341,8 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
   <input type="file" id="fileInput" accept="audio/*,video/mp4,video/webm" hidden>
   <span class="status" id="homeStatus"></span>
   <div class="lib" id="lib"></div>
+  </div>
+  </div>
 </main>
 
 <!-- ============ 设置 ============ -->
