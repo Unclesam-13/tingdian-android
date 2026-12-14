@@ -147,6 +147,25 @@ button:active{filter:brightness(.95)}
 #fBody #drillPanel{border:none;padding:0;background:transparent;border-radius:0}
 .markbtn.slim{min-height:clamp(56px,8vh,72px);font-size:20px}
 
+/* 听书 */
+.shelf{display:grid;gap:10px}
+.bookbtn{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 12px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:12px 14px;text-align:left;width:100%}
+.bookbtn .spine{grid-row:1 / span 2;width:34px;height:46px;border-radius:4px 6px 6px 4px;background:var(--accent);box-shadow:inset 4px 0 0 color-mix(in srgb,#000 18%,transparent)}
+.bookbtn .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bookbtn .m{font-size:12px;color:var(--muted)}
+.importrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.importrow .import{padding:16px 10px}
+textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;width:100%;min-height:38vh;resize:vertical}
+.secs{display:grid;gap:8px}
+.sec{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:2px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;text-align:left;width:100%}
+.sec .n{grid-row:1 / span 2;font:600 13px var(--f-mono);color:var(--muted);min-width:2.2em;text-align:center}
+.sec .t{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec .m{font-size:12px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sec .tag{grid-row:1 / span 2;grid-column:3;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--bg);color:var(--muted);border:1px solid var(--line);white-space:nowrap}
+.sec .tag.ready{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent);border-color:transparent}
+.sec .tag.work{background:var(--mark-soft);color:var(--mark);border-color:transparent}
+.sec.busy{border-color:var(--accent)}
+
 /* favorites */
 .sheet{position:fixed;inset:0;z-index:50;display:grid;align-items:end;background:color-mix(in srgb,#000 40%,transparent)}
 .sheet .box{background:var(--panel);border-radius:18px 18px 0 0;padding:18px max(16px,env(safe-area-inset-right,0px)) calc(env(safe-area-inset-bottom,0px) + 16px) max(16px,env(safe-area-inset-left,0px));display:grid;gap:12px;max-width:720px;width:100%;margin:0 auto}
@@ -270,8 +289,16 @@ button:active{filter:brightness(.95)}
     </div>
   </section>
 
+  <section id="shelfBox" hidden style="display:grid;gap:10px">
+    <div class="sechead"><h2>书架</h2></div>
+    <div class="shelf" id="shelf"></div>
+  </section>
+
   <div class="sechead"><h2>我的音频</h2></div>
-  <button class="import" id="importBtn"><b>＋ 导入英语音频</b><span class="hint">mp3 / m4a / wav，≤ 25MB · 也可以在其他 App 里“分享”音频到听点</span></button>
+  <div class="importrow">
+    <button class="import" id="importBtn"><b>＋ 导入音频</b><span class="hint">mp3 / m4a / wav，≤ 25MB</span></button>
+    <button class="import" id="importTextBtn"><b>＋ 导入文字听书</b><span class="hint">粘贴文字或选 .txt，自动朗读</span></button>
+  </div>
   <input type="file" id="fileInput" accept="audio/*,video/mp4,video/webm" hidden>
   <span class="status" id="homeStatus"></span>
   <div class="lib" id="lib"></div>
@@ -347,6 +374,37 @@ button:active{filter:brightness(.95)}
     <button id="testKey">测试连接</button>
   </div>
   <span class="status" id="settingsStatus"></span>
+</main>
+
+<!-- ============ 导入文字 ============ -->
+<main class="screen" id="bookImportScreen" hidden>
+  <div class="topbar">
+    <button class="iconbtn" data-back aria-label="返回">‹</button>
+    <span class="title">导入文字听书</span>
+  </div>
+  <label class="f">书名<input type="text" id="bkTitle" placeholder="比如：Animal Farm" autocomplete="off"></label>
+  <div class="row">
+    <button id="bkFileBtn">选择 .txt 文件</button>
+    <span class="hint grow" id="bkFileName">也可以直接把英文文字粘贴到下面</span>
+  </div>
+  <input type="file" id="bkFile" accept=".txt,.md,text/plain" hidden>
+  <textarea id="bkText" placeholder="把一章或整本书的英文文字粘贴到这里…"></textarea>
+  <div class="panel" id="bkPlan" style="gap:6px"><span class="hint">粘贴或选择文字后，这里会显示分节情况。</span></div>
+  <span class="status" id="bkStatus"></span>
+  <button class="primary" id="bkCreate" disabled>放进书架</button>
+  <span class="hint">遇到 “Chapter 1”“第一章” 这类标题会新起一节，每节约 4 分钟。放进书架后，点哪一节才生成哪一节的语音，不会一次把整本书都生成完。</span>
+</main>
+
+<!-- ============ 书目 ============ -->
+<main class="screen" id="bookScreen" hidden>
+  <div class="topbar">
+    <button class="iconbtn" data-back aria-label="返回">‹</button>
+    <span class="title" id="bkName"></span>
+  </div>
+  <div class="stats" id="bkStats"></div>
+  <span class="status" id="bkGenStatus"></span>
+  <div class="secs" id="secs"></div>
+  <button id="bkDelete" style="color:var(--muted)">删除这本书</button>
 </main>
 
 <!-- ============ 收藏夹 ============ -->
@@ -526,8 +584,8 @@ const native = (fn, ...a) => { try{ if (NATIVE && window.Android[fn]) return win
 const DB = (() => {
   let p;
   const open = () => p || (p = new Promise((res, rej) => {
-    const r = indexedDB.open('tingdian', 3);
-    r.onupgradeneeded = () => { for (const n of ['audio','sess','tts','fav']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
+    const r = indexedDB.open('tingdian', 4);
+    r.onupgradeneeded = () => { for (const n of ['audio','sess','tts','fav','book']) if (!r.result.objectStoreNames.contains(n)) r.result.createObjectStore(n); };
     r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
   }));
   const tx = async (store, mode, fn) => { const db = await open(); return new Promise((res, rej) => {
@@ -545,7 +603,7 @@ const DB = (() => {
 let screen = 'home';
 function show(name){
   screen = name;
-  for (const s of ['home','settings','work','fav']) $(s+'Screen').hidden = s !== name;
+  for (const s of ['home','settings','work','fav','bookImport','book']) $(s+'Screen').hidden = s !== name;
   if (name !== 'fav') favStop();
   if (name !== 'work'){ audio.pause(); stopClip(); stopSpeak(); }
   syncNative();
@@ -554,10 +612,12 @@ function show(name){
 document.querySelectorAll('[data-back]').forEach(b => b.onclick = () => goBack());
 function goBack(){
   if (!$('favSheet').hidden){ closeFavSheet(); return true; }
-  if (screen === 'fav'){ show(favPrev || 'home'); if (favPrev === 'work' && view === 'fine') renderFine(); if (favPrev !== 'work') renderLib(); return true; }
-  if (screen === 'settings'){ show(prevScreen || 'home'); if (prevScreen !== 'work') renderLib(); return true; }
+  if (screen === 'fav'){ show(favPrev || 'home'); if (favPrev === 'work' && view === 'fine') renderFine(); if (favPrev === 'book') renderBook(); else if (favPrev !== 'work') renderLib(); return true; }
+  if (screen === 'settings'){ show(prevScreen || 'home'); if (prevScreen === 'book') renderBook(); else if (prevScreen !== 'work') renderLib(); return true; }
+  if (screen === 'bookImport' || screen === 'book'){ show('home'); renderLib(); return true; }
   if (screen === 'work'){
     if (view !== 'listen'){ setView('listen'); return true; }
+    if (S?.book && curBook?.id === S.book){ show('book'); renderBook(); return true; }
     show('home'); renderLib(); refreshFeeds(false); return true;
   }
   return false;
@@ -773,6 +833,8 @@ async function renderLib(){
   try{ list = await DB.all('sess'); }catch(e){ $('homeStatus').textContent = '无法读取本地存储：' + e.message; }
   list.sort((a,b) => (b.lastOpened||b.added||0) - (a.lastOpened||a.added||0));
   sessIndex = new Map(list.map(s => [s.key, s])); renderEps();
+  renderShelf();
+  list = list.filter(s => !s.book);      // 听书的各节在书架里
   if (!list.length){ $('lib').innerHTML = '<div class="empty">还没有音频。从上面的每日更新里选一期，或者导入自己的音频。</div>'; return; }
   $('lib').innerHTML = list.map(s => {
     const all = [...(s.history||[]).flatMap(h => h.marks||[]), ...(s.marks||[])];
@@ -832,6 +894,21 @@ function uploadName(f){
   const ext = /wav/.test(t) ? 'wav' : /mp4|m4a|aac/.test(t) ? 'm4a' : /ogg|opus/.test(t) ? 'ogg' : /webm/.test(t) ? 'webm' : /flac/.test(t) ? 'flac' : 'mp3';
   return 'audio.' + ext;
 }
+/* Whisper：返回逐词时间和句段 */
+async function whisperWords(f){
+  const fd = new FormData();
+  fd.append('file', f, uploadName(f));
+  fd.append('model', 'whisper-1');
+  fd.append('language', 'en');
+  fd.append('response_format', 'verbose_json');
+  fd.append('timestamp_granularities[]', 'word');
+  fd.append('timestamp_granularities[]', 'segment');
+  const j = await apiFetch(cfg.baseUrl + '/audio/transcriptions', {method:'POST', headers:{Authorization:'Bearer '+cfg.openaiKey}, body:fd});
+  if (!j.words?.length) throw new Error('没有返回词级时间戳');
+  return {text: j.text, duration: j.duration,
+    words: j.words.map(w => ({w:w.word, s:+w.start, e:+w.end})),
+    segments: (j.segments||[]).map(g => ({s:g.start, e:g.end, t:g.text.trim()}))};
+}
 async function transcribe(key){
   const st = $('homeStatus'); st.className = 'status';
   if (!cfg.openaiKey){ st.className = 'status err'; st.textContent = '请先在设置里填写 OpenAI API Key，然后点音频开始转写'; renderLib(); return; }
@@ -841,18 +918,7 @@ async function transcribe(key){
   busy.add(key); renderLib();
   st.textContent = `正在转写「${s.name}」，几分钟的音频通常需要 10～60 秒…`;
   try{
-    const fd = new FormData();
-    fd.append('file', f, uploadName(f));
-    fd.append('model', 'whisper-1');
-    fd.append('language', 'en');
-    fd.append('response_format', 'verbose_json');
-    fd.append('timestamp_granularities[]', 'word');
-    fd.append('timestamp_granularities[]', 'segment');
-    const j = await apiFetch(cfg.baseUrl + '/audio/transcriptions', {method:'POST', headers:{Authorization:'Bearer '+cfg.openaiKey}, body:fd});
-    if (!j.words?.length) throw new Error('没有返回词级时间戳');
-    Object.assign(s, {text:j.text, duration:j.duration, err:null,
-      words: j.words.map(w => ({w:w.word, s:+w.start, e:+w.end})),
-      segments: (j.segments||[]).map(g => ({s:g.start, e:g.end, t:g.text.trim()}))});
+    Object.assign(s, await whisperWords(f), {err: null});
     await DB.put('sess', key, s);
     busy.delete(key);
     st.textContent = '';
@@ -862,6 +928,232 @@ async function transcribe(key){
     s.err = err.message; await DB.put('sess', key, s).catch(()=>{});
     st.className = 'status err'; st.textContent = '转写失败：' + err.message;
     renderLib();
+  }
+}
+
+/* ---------- 听书：导入文字 → 分节 → 按需生成朗读 + 逐词时间 ---------- */
+let books = [], curBook = null, bkDraft = null;
+const genState = {};                       // 正在生成的节：key → 进度文字
+const bkKey = (b, i) => 'book|' + b.id + '|' + i;
+const countWords = t => (t.match(/[A-Za-z0-9’']+/g) || []).length;
+async function loadBooks(){ books = (await DB.all('book').catch(() => [])).sort((a, b) => (b.lastOpened || b.added) - (a.lastOpened || a.added)); }
+function bookProgress(b){
+  let ready = 0, undone = 0;
+  b.sections.forEach((_, i) => { const s = sessIndex.get(bkKey(b, i)); if (s?.words?.length){ ready++; undone += [...(s.history || []).flatMap(h => h.marks || []), ...(s.marks || [])].filter(m => !m.done).length; } });
+  return {ready, undone};
+}
+async function renderShelf(){
+  await loadBooks();
+  $('shelfBox').hidden = !books.length;
+  $('shelf').innerHTML = books.map(b => {
+    const p = bookProgress(b);
+    return `<button class="bookbtn" data-book="${esc(b.id)}"><span class="spine"></span><span class="t">${esc(b.title)}</span>
+      <span class="m">${b.sections.length} 节 · 约 ${Math.round(b.words / 150)} 分钟 · 已生成 ${p.ready} 节${p.undone ? ` · ${p.undone} 处难点` : ''}</span></button>`;
+  }).join('');
+}
+$('shelf').onclick = e => { const b = e.target.closest('[data-book]'); if (b) openBook(b.dataset.book); };
+
+/* 读 .txt：先按 UTF-8，不行再试 GBK */
+async function readText(file){
+  const buf = await file.arrayBuffer();
+  try{ return new TextDecoder('utf-8', {fatal: true}).decode(buf); }
+  catch(e){ try{ return new TextDecoder('gbk').decode(buf); }catch(e2){ return new TextDecoder().decode(buf); } }
+}
+/* 章节标题：Chapter 3 / Part Two / Chapter the First / Prologue / 第一章 …（避免把 "Part of the reason…" 误认成标题） */
+const HEADING = /^(?:chapter|part|book|act|scene|section)\s+(?:\d+|[ivxlc]+|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|seventeen|eighteen|nineteen|twenty[\w-]*|thirty[\w-]*|forty[\w-]*|fifty[\w-]*|the\s+\w+)\b[\s.:\-–—]*.{0,60}$|^(?:prologue|epilogue|preface|foreword|introduction|afterword)\b.{0,40}$|^第\s*[\d一二三四五六七八九十百千零〇两]+\s*[章节回卷部篇幕]/i;
+const isHeading = p => p.length <= 80 && (HEADING.test(p) || (/^[A-Z0-9 ,'’:\-–—]{3,60}$/.test(p) && !/[.!?]$/.test(p) && /[A-Z]{3}/.test(p)));
+/* 分节：遇到章节标题新起一节，正文累计到约 600 词再切 */
+function splitBook(raw){
+  const paras = [];
+  for (const p0 of raw.replace(/\r\n?/g, '\n').replace(/ /g, ' ').split(/\n+/)){
+    const p = p0.replace(/[ \t]+/g, ' ').trim(); if (!p) continue;
+    if (countWords(p) <= 350){ paras.push(p); continue; }
+    /* 没有换行的超长段落：按句子切成约 250 词的小段 */
+    let cur = '';
+    for (const x of p.split(/(?<=[.!?…]["”’)\]]?)\s+/)){
+      if (cur && countWords(cur) + countWords(x) > 250){ paras.push(cur); cur = x; } else cur = cur ? cur + ' ' + x : x;
+    }
+    if (cur) paras.push(cur);
+  }
+  const secs = []; let cur = null, chap = '', part = 0;
+  const start = title => { cur = {title, paras: [], words: 0}; secs.push(cur); };
+  for (const p of paras){
+    if (isHeading(p)){
+      if (cur && !cur.words) cur.title = p; else start(p);
+      chap = p; part = 1; cur.paras.push(p); continue;
+    }
+    if (!cur || cur.words >= 600){ part++; start(chap ? `${chap}（${part}）` : (p.split(/\s+/).slice(0, 6).join(' ') + '…')); }
+    cur.paras.push(p); cur.words += countWords(p);
+  }
+  /* 太短的尾巴并进前一节 */
+  for (let i = secs.length - 1; i > 0; i--) if (secs[i].words < 120 && !isHeading(secs[i].paras[0]) && secs[i-1].words + secs[i].words < 900){ secs[i-1].paras.push(...secs[i].paras); secs[i-1].words += secs[i].words; secs.splice(i, 1); }
+  return secs.filter(x => x.words > 0).map(x => ({title: x.title, text: x.paras.join('\n\n'), words: x.words}));
+}
+function openBookImport(){
+  bkDraft = null; $('bkTitle').value = ''; $('bkText').value = ''; $('bkFileName').textContent = '也可以直接把英文文字粘贴到下面';
+  $('bkStatus').textContent = ''; planBook(); show('bookImport');
+}
+$('importTextBtn').onclick = openBookImport;
+$('bkFileBtn').onclick = () => $('bkFile').click();
+$('bkFile').onchange = async e => {
+  const f = e.target.files[0]; e.target.value = ''; if (!f) return;
+  const t = await readText(f);
+  $('bkText').value = t; $('bkFileName').textContent = f.name;
+  if (!$('bkTitle').value.trim()) $('bkTitle').value = f.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ');
+  planBook();
+};
+let planT = null;
+$('bkText').addEventListener('input', () => { clearTimeout(planT); planT = setTimeout(planBook, 300); });
+function planBook(){
+  const raw = $('bkText').value;
+  const words = countWords(raw);
+  if (!words){ bkDraft = null; $('bkPlan').innerHTML = '<span class="hint">粘贴或选择文字后，这里会显示分节情况。</span>'; $('bkCreate').disabled = true; return; }
+  const secs = splitBook(raw);
+  const mins = words / 150;
+  bkDraft = {secs, words};
+  const cost = mins * 0.021;
+  $('bkPlan').innerHTML = `<b>${words.toLocaleString()} 词 · 分成 ${secs.length} 节 · 朗读约 ${mins < 60 ? Math.round(mins) + ' 分钟' : (mins / 60).toFixed(1) + ' 小时'}</b>
+    <span class="hint">全部生成约 ${cost < 1 ? cost.toFixed(2) : cost.toFixed(1)} 美元（朗读 + 逐词时间，按 OpenAI 价格估算）。只有点开的节才会生成、才会扣费。</span>
+    <span class="hint">前几节：${secs.slice(0, 4).map((x, i) => `${i + 1}. ${esc(x.title)}（${x.words} 词）`).join('　')}${secs.length > 4 ? ' …' : ''}</span>`;
+  $('bkCreate').disabled = false;
+}
+$('bkCreate').onclick = async () => {
+  if (!bkDraft) return;
+  const title = $('bkTitle').value.trim() || bkDraft.secs[0]?.title || '未命名的书';
+  const b = {id: 'b' + Date.now(), title, added: Date.now(), words: bkDraft.words, sections: bkDraft.secs};
+  await DB.put('book', b.id, b);
+  await renderLib();
+  openBook(b.id);
+};
+async function openBook(id){
+  await loadBooks();
+  curBook = books.find(b => b.id === id); if (!curBook) return;
+  curBook.lastOpened = Date.now(); DB.put('book', curBook.id, curBook).catch(() => {});
+  show('book'); renderBook();
+}
+let bkDelArmed = false;
+function renderBook(){
+  const b = curBook; if (!b) return;
+  $('bkName').textContent = b.title;
+  const p = bookProgress(b);
+  $('bkStats').innerHTML = `<span><b>${b.sections.length}</b>节</span><span><b>${p.ready}</b>已生成</span>${p.undone ? `<span><b>${p.undone}</b>处难点</span>` : ''}`;
+  $('secs').innerHTML = b.sections.map((x, i) => {
+    const k = bkKey(b, i), s = sessIndex.get(k), g = genState[k];
+    let tag = '<span class="tag">点开生成</span>';
+    if (g) tag = `<span class="tag work">${esc(g)}</span>`;
+    else if (s?.words?.length){
+      const left = [...(s.history || []).flatMap(h => h.marks || []), ...(s.marks || [])].filter(m => !m.done).length;
+      tag = `<span class="tag ready">第 ${s.round} 轮${left ? ' · ' + left + ' 处' : ''}</span>`;
+    } else if (s?.err) tag = '<span class="tag work">失败，点开重试</span>';
+    const preview = x.text.replace(/\s+/g, ' ').slice(x.title && x.text.startsWith(x.title) ? x.title.length : 0, 140).trim();
+    return `<button class="sec${g ? ' busy' : ''}" data-i="${i}"><span class="n">${i + 1}</span><span class="t">${esc(x.title)}</span>${tag}
+      <span class="m">${x.words} 词 · 约 ${Math.max(1, Math.round(x.words / 150))} 分钟 · ${esc(preview)}</span></button>`;
+  }).join('');
+  bkDelArmed = false; $('bkDelete').textContent = '删除这本书'; $('bkDelete').style.color = 'var(--muted)';
+}
+$('secs').onclick = e => { const x = e.target.closest('[data-i]'); if (x) openSection(curBook, +x.dataset.i); };
+$('bkDelete').onclick = async () => {
+  if (!bkDelArmed){ bkDelArmed = true; $('bkDelete').textContent = '再点一次，删除这本书和已生成的语音'; $('bkDelete').style.color = 'var(--err)'; return; }
+  const b = curBook;
+  for (let i = 0; i < b.sections.length; i++){ const k = bkKey(b, i); await DB.del('sess', k).catch(() => {}); await DB.del('audio', k).catch(() => {}); }
+  await DB.del('book', b.id); curBook = null;
+  show('home'); renderLib();
+};
+async function openSection(b, i){
+  const k = bkKey(b, i);
+  if (genState[k]) return;
+  const s = sessIndex.get(k) || await DB.get('sess', k).catch(() => null);
+  if (s?.words?.length && await DB.get('audio', k).catch(() => null)) return openSession(k);
+  if (!cfg.openaiKey){ $('bkGenStatus').className = 'status err'; $('bkGenStatus').textContent = '请先在设置里填写 OpenAI API Key，朗读和逐词时间都要用到'; return; }
+  genSection(b, i, true);
+}
+
+/* 把一节文字切成朗读块：一段一块，长段落按句子合并成不超过约 300 字符的块 */
+function ttsChunks(text){
+  const out = [];
+  for (const para of text.split(/\n{2,}/)){
+    const head = isHeading(para);
+    const sents = para.split(/(?<=[.!?…]["”’)\]]?)\s+(?=["“‘(\[]?[A-Z0-9])/);
+    let cur = '';
+    for (const x0 of sents){
+      /* 没有标点的超长句子按空格硬切，保证每块不超过朗读接口的上限 */
+      const parts = x0.length <= 1200 ? [x0] : x0.match(/.{1,1000}(\s|$)/g).map(t => t.trim()).filter(Boolean);
+      for (const x of parts){
+        if (cur && (cur + ' ' + x).length > 300){ out.push({text: cur, gap: 0.3}); cur = x; }
+        else cur = cur ? cur + ' ' + x : x;
+      }
+    }
+    if (cur) out.push({text: cur, gap: head ? 1.0 : 0.7});
+  }
+  return out;
+}
+const BOOK_INSTR = 'Read this like a warm, engaging audiobook narrator. Natural pace, clear articulation, natural rhythm and linking between words. Do not add any words.';
+async function ttsPcm(text){
+  const model = cfg.ttsModel || 'gpt-4o-mini-tts';
+  const body = {model, voice: cfg.ttsVoiceEn || 'coral', input: text, response_format: 'pcm'};
+  if (/gpt-4o/.test(model)) body.instructions = BOOK_INSTR;
+  let last;
+  for (let t = 0; t < 3; t++){
+    try{
+      let r;
+      try{ r = await fetch(cfg.baseUrl + '/audio/speech', {method: 'POST', headers: {'content-type': 'application/json', Authorization: 'Bearer ' + cfg.openaiKey}, body: JSON.stringify(body)}); }
+      catch(e){ throw new Error(explainError(e)); }
+      if (!r.ok){ let j = {}; try{ j = await r.json(); }catch(e){} const err = new Error(explainError(j.error?.message || r.statusText, r.status)); if (r.status === 401 || r.status === 429 && /quota/i.test(err.message)) throw Object.assign(err, {fatal: true}); throw err; }
+      const buf = await r.arrayBuffer();
+      const i16 = new Int16Array(buf, 0, buf.byteLength >> 1), f = new Float32Array(i16.length);
+      for (let k = 0; k < i16.length; k++) f[k] = i16[k] / 32768;
+      return f;                            // OpenAI 的 pcm：24kHz、16 位、单声道
+    }catch(e){ last = e; if (e.fatal) break; await sleep(800 * (t + 1)); }
+  }
+  throw last;
+}
+async function pool(items, n, fn){
+  let next = 0;
+  await Promise.all(Array.from({length: Math.min(n, items.length)}, async () => { while (next < items.length){ const k = next++; await fn(items[k], k); } }));
+}
+/* 24kHz → 16kHz 单声道 WAV（和其他音频统一格式，跳转、收藏裁剪都能直接用） */
+async function toWav16k(f32, sr){
+  const len = Math.max(1, Math.ceil(f32.length * 16000 / sr));
+  const ctx = new OfflineAudioContext(1, len, 16000);
+  const buf = ctx.createBuffer(1, f32.length, sr); buf.copyToChannel(f32, 0);
+  const src = ctx.createBufferSource(); src.buffer = buf; src.connect(ctx.destination); src.start();
+  const out = (await ctx.startRendering()).getChannelData(0);
+  const pcm = new Int16Array(out.length);
+  for (let i = 0; i < out.length; i++) pcm[i] = Math.max(-1, Math.min(1, out[i])) * 32767;
+  return new Blob([wavHeader(pcm.length), pcm.buffer], {type: 'audio/wav'});
+}
+async function genSection(b, i, openWhenDone){
+  const k = bkKey(b, i), sec = b.sections[i];
+  const st = $('bkGenStatus'); st.className = 'status';
+  const setG = t => { genState[k] = t; if (screen === 'book' && curBook?.id === b.id) renderBook(); };
+  try{
+    const chunks = ttsChunks(sec.text);
+    const pcms = new Array(chunks.length); let done = 0;
+    setG(`朗读 0/${chunks.length}`);
+    st.textContent = `正在生成第 ${i + 1} 节的朗读，约需 ${Math.max(10, Math.round(chunks.length * 2.5))} 秒，可以先做别的…`;
+    await pool(chunks, 3, async (c, j) => { pcms[j] = await ttsPcm(c.text); done++; setG(`朗读 ${done}/${chunks.length}`); });
+    const SR = 24000;
+    let total = 0; chunks.forEach((c, j) => total += pcms[j].length + Math.round(c.gap * SR));
+    const all = new Float32Array(total + Math.round(0.3 * SR)); let o = Math.round(0.3 * SR);
+    chunks.forEach((c, j) => { all.set(pcms[j], o); o += pcms[j].length + Math.round(c.gap * SR); });
+    const wav = await toWav16k(all, SR);
+    const file = new File([wav], 'audio.wav', {type: 'audio/wav'});
+    setG('生成逐词时间…');
+    const w = await whisperWords(file);
+    const s = Object.assign({key: k, name: `${b.title} · ${sec.title}`, size: file.size, added: Date.now(), marks: [], round: 1, history: [],
+      source: '听书', book: b.id, sec: i, srcText: sec.text, err: null}, w);
+    await DB.put('audio', k, file);
+    await DB.put('sess', k, s);
+    sessIndex.set(k, s);
+    delete genState[k];
+    st.textContent = '';
+    if (openWhenDone && screen === 'book' && curBook?.id === b.id) openSession(k);
+    else if (screen === 'book') renderBook();
+  }catch(err){
+    delete genState[k];
+    st.className = 'status err'; st.textContent = `第 ${i + 1} 节生成失败：${err.message}`;
+    const s = sessIndex.get(k); if (s){ s.err = err.message; }
+    if (screen === 'book') renderBook();
   }
 }
 
