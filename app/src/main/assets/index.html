@@ -1709,7 +1709,7 @@ window.onVolumeKey = which => {
   if (!groupDrill) return false;
   if (cfg.vibrate) native('vibrate', 20);
   if (which === 'down') drillGo(1);
-  else { D.cnOnce = true; renderDrill(); drillZh(); }
+  else { D.cnOnce = true; renderDrill(); drillZhGroup(); }
   return true;
 };
 if (!NATIVE) $('volGroupWrap').hidden = true;
@@ -2847,7 +2847,9 @@ function renderDrill(){
   if (!n){ t.className = 'hidden-text masked'; t.textContent = D.src === 'gundone' ? '全部意群都熟悉了' : '这里还没有意群'; $('drillAna').innerHTML = ''; $('drillCn').innerHTML = ''; return; }
   const showCn = D.reveal || D.cnOnce || $('cnHint').checked;
   const a = drillAnaOf(x.m);
-  if (showCn && a) $('drillCn').innerHTML = esc(a.phrase_cn || '') + (a.translation ? `<span class="sent">整句：${esc(a.translation)}</span>` : '');
+  /* 音量上键只看这个意群的中文，不带整句翻译 */
+  const onlyGroup = D.cnOnce && !D.reveal && !$('cnHint').checked && a?.phrase_cn;
+  if (showCn && a) $('drillCn').innerHTML = esc(a.phrase_cn || '') + (a.translation && !onlyGroup ? `<span class="sent">整句：${esc(a.translation)}</span>` : '');
   else if (showCn){
     $('drillCn').innerHTML = `<span class="sent">${x.m._busy ? '正在生成中文翻译…' : '还没有中文翻译'}</span>`;
     if (!x.m._busy && aiKey()) analyze([x.m]);
@@ -2871,6 +2873,19 @@ function drillPlay(slow){
 }
 function drillGo(d){
   stopClip(); D.cnOnce = false; if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
+/* 只读这个意群的中文；还没有中文时先让 AI 生成 */
+async function drillZhGroup(){
+  const x = D.list[D.i]; if (!x) return;
+  let cn = drillAnaOf(x.m)?.phrase_cn;
+  if (!cn){
+    if (!aiKey()){ $('drillStatus').className = 'status err'; $('drillStatus').textContent = '还没有中文意思，请先在设置里填写 API Key'; return; }
+    $('drillStatus').className = 'status'; $('drillStatus').textContent = '正在生成中文…';
+    if (!x.m._busy) await analyze([x.m]);
+    if (D.list[D.i] !== x) return;
+    cn = drillAnaOf(x.m)?.phrase_cn; renderDrill();
+  }
+  if (cn){ stopClip(); speakZh([cn]); }
+}
 function drillZh(){
   const x = D.list[D.i]; if (!x) return;
   const a = drillAnaOf(x.m);
