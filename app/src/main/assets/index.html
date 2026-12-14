@@ -2158,7 +2158,7 @@ function markHardInTranscript(){
 }
 function renderTicks(){
   const tl = $('timeline'); tl.querySelectorAll('.tick').forEach(n => n.remove());
-  for (const f of sessFavs()){ const d = document.createElement('div'); d.className = 'tick'; d.style.left = (f.t0/dur()*100)+'%'; tl.appendChild(d); }
+  /* 进度条上不再画竖线（以前用来标“听不懂”，容易混淆），只显示播放进度 */
 }
 audio.onloadedmetadata = () => { if (S) renderTicks(); };
 
