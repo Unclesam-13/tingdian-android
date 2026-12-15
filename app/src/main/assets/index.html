@@ -110,6 +110,7 @@ button:active{filter:brightness(.95)}
 .transcript.mode-en .cn{display:none}
 .transcript.mode-cn .en{display:none}
 .transcript.mode-cn .cn{color:var(--ink);font-size:15px}
+.transcript.mode-cn .sline.nocn .en{display:block;color:var(--muted)}
 
 /* fine listening (分段精听) */
 .parts{display:flex;gap:6px;overflow-x:auto;padding:2px 0 4px;scrollbar-width:none}
@@ -1867,7 +1868,8 @@ function setSubMode(mode){
   const tr = $('transcript');
   tr.hidden = !showSubs;
   tr.className = 'transcript mode-' + mode;
-  if ((mode === 'both' || mode === 'cn') && S && S.segments?.length && !(S.segCn && S.segCn.filter(Boolean).length >= S.segments.length)) translateSubs();
+  if (S && showSubs) refreshSubCn();
+  if ((mode === 'both' || mode === 'cn') && S && subsMissing(S)) translateSubs();
 }
 let lmode = LS.get('lh:lmode', 'blind'), subLang = LS.get('lh:sublang', 'en');
 /* 盲听：隐藏字幕；明听：显示字幕，可以选词、选句来听 */
@@ -2155,22 +2157,24 @@ async function translateSents(ks, done){
     const json = await callAI('你是专业的英汉字幕译者。把每一句英文翻译成自然、口语化的简体中文，结合上下文，保持句子一一对应。只输出 JSON。',
       '返回格式：{"items":[{"i":原样返回的序号,"cn":"中文翻译"}]}\n\n' + JSON.stringify(need.map(k => ({i: k, en: sentText(k)}))), 1500);
     for (const it of json.items || []) S.sentCn[+it.i] = it.cn;
-    save(); done && done();
+    save(); refreshSubCn(); done && done();
   }catch(err){}
   finally{ sTranslating = false; }
 }
 
 let wseg = [], lastSeg = -1, lastNow = -1;
+/* 字幕按句子分行（和逐句、分段精听用的是同一套句子），中文翻译存在 S.sentCn，几种模式共用 */
 function renderTranscript(){
-  const segs = S.segments || [];
-  if (!segs.length){
-    wseg = [];
+  const ss = S.sents || [];
+  wseg = S.words.map(() => 0);
+  if (!ss.length){
     $('transcript').innerHTML = `<div class="en">${S.words.map((w,i) => `<span class="w" data-i="${i}">${esc(w.w)}</span>`).join(' ')}</div>`;
   } else {
-    wseg = S.words.map(w => { let k = 0; for (let j = 0; j < segs.length; j++) if (segs[j].s <= w.s + 0.05) k = j; return k; });
-    const lines = segs.map(() => []);
-    S.words.forEach((w,i) => lines[wseg[i]].push(`<span class="w" data-i="${i}">${esc(wd(i))}</span>`));
-    $('transcript').innerHTML = lines.map((ws,k) => `<div class="sline" data-k="${k}"><div class="en">${ws.join(' ')}</div><div class="cn">${esc(S.segCn?.[k] || '')}</div></div>`).join('');
+    $('transcript').innerHTML = ss.map((x,k) => {
+      const ws = []; for (let i = x.a; i <= x.b; i++){ wseg[i] = k; ws.push(`<span class="w" data-i="${i}">${esc(wd(i))}</span>`); }
+      const cn = S.sentCn?.[k] || '';
+      return `<div class="sline${cn ? '' : ' nocn'}" data-k="${k}"><div class="en">${ws.join(' ')}</div><div class="cn">${esc(cn)}</div></div>`;
+    }).join('');
   }
   lastSeg = -1; lastNow = -1;
   markHardInTranscript();
@@ -2534,25 +2538,44 @@ async function callAI(system, user, maxTokens = 4000){
   }
   return JSON.parse(text.slice(text.indexOf('{'), text.lastIndexOf('}')+1));
 }
-let translating = false;
+let translating = null;
+const subsMissing = s => (s.sents || []).some((_, k) => !s.sentCn?.[k]);
+const refreshSubCn = () => (S?.sents || []).forEach((_, k) => fillSubCn(k));
+function fillSubCn(k){
+  const ln = $('transcript').querySelector(`.sline[data-k="${k}"]`); if (!ln) return;
+  const cn = S.sentCn?.[k] || '', el = ln.querySelector('.cn');
+  if (el.textContent !== cn) el.textContent = cn;
+  ln.classList.toggle('nocn', !cn);
+}
+/* 翻译中文字幕：从正在听的位置开始，每 30 句一批；切换音频也不会写错地方 */
 async function translateSubs(){
-  if (translating || !S.segments?.length) return;
-  translating = true;
-  const st = $('listenStatus'); st.className = 'status';
+  let s = S;
+  if (!s?.sents?.length || translating === s.key) return;
+  const st = $('listenStatus');
+  if (!aiKey()){ st.className = 'status err'; st.textContent = '中文字幕需要先在设置里填写 OpenAI 或 Claude 的 API Key'; return; }
+  translating = s.key;
+  s.sentCn = s.sentCn || {};
+  const texts = s.sents.map((_, k) => sentText(k)), n = texts.length, N = 30;
+  const here = Math.max(0, sentOf(wordAt(audio.currentTime)));
+  const all = []; for (let k = 0; k < n; k += N) all.push(k);
+  const order = [...all.filter(k => k + N > here), ...all.filter(k => k + N <= here)];
   try{
-    S.segCn = S.segCn || [];
-    for (let k = 0; k < S.segments.length; k += 40){
-      if (S.segments.slice(k, k+40).every((_,j) => S.segCn[k+j])) continue;
-      st.textContent = `正在翻译字幕 ${Math.min(k+40, S.segments.length)} / ${S.segments.length}…`;
-      const chunk = S.segments.slice(k, k+40).map((g,j) => ({i:k+j, en:g.t}));
+    let i = 0;
+    for (const k of order){
+      i++;
+      const need = []; for (let j = k; j < Math.min(n, k + N); j++) if (!s.sentCn[j]) need.push(j);
+      if (!need.length) continue;
+      if (S === s){ st.className = 'status'; st.textContent = `正在翻译中文字幕 ${i} / ${order.length}…`; }
       const json = await callAI('你是专业的英汉字幕译者。把每一句英文翻译成自然、口语化的简体中文，结合上下文，保持句子一一对应。只输出 JSON。',
-        '返回格式：{"items":[{"i":原样返回的序号,"cn":"中文翻译"}]}\n\n' + JSON.stringify(chunk), 6000);
-      for (const it of json.items || []) S.segCn[+it.i] = it.cn;
-      save(); renderTranscript();
+        '返回格式：{"items":[{"i":原样返回的序号,"cn":"中文翻译"}]}\n\n' + JSON.stringify(need.map(j => ({i: j, en: texts[j]}))), 4000);
+      if (S && S !== s && S.key === s.key){ S.sentCn = Object.assign(S.sentCn || {}, s.sentCn); s = S; }   // 期间重新打开了同一个音频
+      for (const it of json.items || []) if (it.cn && +it.i >= 0 && +it.i < n) s.sentCn[+it.i] = String(it.cn);
+      if (S === s){ save(); need.forEach(fillSubCn); }
+      else DB.put('sess', s.key, JSON.parse(JSON.stringify(s))).catch(()=>{});
     }
-    st.textContent = '字幕翻译完成';
-  }catch(err){ st.className = 'status err'; st.textContent = '翻译失败：' + err.message; }
-  finally{ translating = false; }
+    if (S === s){ st.className = 'status'; st.textContent = '中文字幕翻译完成'; }
+  }catch(err){ if (S === s){ st.className = 'status err'; st.textContent = '中文字幕翻译失败：' + err.message + '（重新选一次“中英对照”可以接着翻）'; } }
+  finally{ translating = null; }
 }
 
 /* ---------- 分段精听：断句 → 每 N 句一段 → 整段听 / 逐句听 / 整段复听 ---------- */
@@ -2812,7 +2835,7 @@ async function translatePart(){
     const json = await callAI('你是专业的英汉字幕译者。把每一句英文翻译成自然、口语化的简体中文，结合上下文，保持句子一一对应。只输出 JSON。',
       '返回格式：{"items":[{"i":原样返回的序号,"cn":"中文翻译"}]}\n\n' + JSON.stringify(need.map(k => ({i: k, en: sentText(k)}))), 3000);
     for (const it of json.items || []) S.sentCn[+it.i] = it.cn;
-    save(); $('fStatus').textContent = '';
+    save(); refreshSubCn(); $('fStatus').textContent = '';
     if (view === 'fine') renderFine();
   }catch(err){ $('fStatus').className = 'status err'; $('fStatus').textContent = '翻译失败：' + err.message; }
   finally{ fTranslating = false; }
@@ -2898,6 +2921,7 @@ function ensureAiGroups(){
   const sess = S;
   aiGrouping = aiGroups(sess).then(per => {
     if (sess !== S) return;
+    refreshSubCn();
     const doneKeys = new Set(S.groups.filter((_, k) => S.gdone?.[k]).map(g => g.a + '-' + g.b));
     S.groups = buildGroups(per); S.gsrc = 'ai'; S.gver = GROUP_VER; S.gana = {}; S.gdone = {};
     S.groups.forEach((g, k) => { if (doneKeys.has(g.a + '-' + g.b)) S.gdone[k] = true; });
