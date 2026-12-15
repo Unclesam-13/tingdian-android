@@ -2753,7 +2753,13 @@ function renderGroupInfo(){
     aiKey() ? `共 ${n} 个意群（按标点和停顿粗分）` : `共 ${n} 个意群（按标点和停顿粗分；填写 API Key 后会自动用 AI 按语义重新划分）`);
 }
 const GROUP_SYS = '你是英语听力与口语教练。把英文句子按“意群”（thought group）切分：意群是母语者一口气说出、听的人一下子就能理解的意义单位，通常 2～6 个词。一般在介词短语、从句、并列成分、较长主语之后断开；不要拆开固定搭配、动词和紧跟的小品词或宾语代词、冠词/限定词和名词。只输出 JSON。';
-const GROUP_USER = '对每一句只在词与词之间切分，不能改动、增加或删除任何词和标点：把 chunks 按顺序用空格拼起来必须和原句完全一样。同时给出每个意群在本句中的中文意思，以及整句的中文翻译。返回：{"items":[{"i":原样返回的序号,"chunks":["意群1","意群2"],"cn":["意群1的中文","意群2的中文"],"sentCn":"整句中文"}]}\n\n';
+const GROUP_VER = 2;   // 提示词版本：升级后，已划分的音频会自动按新要求重新生成一次
+const GROUP_USER = '对每一句只在词与词之间切分，不能改动、增加或删除任何词和标点：把各个意群的 en 按顺序用空格拼起来必须和原句完全一样。\n' +
+  '每个意群的 cn 是这个意群本身的中文意思：要让人只看这个意群、不看整句也能听懂它在说什么，简短通顺；结合上下文选对词义。' +
+  '不要先翻译整句再把译文按顺序切开分给各个意群（中英文语序不同，切出来的片段往往不完整）。像 that、which、to 这类引导词开头的意群，翻出它后面内容的意思即可。\n' +
+  '例：Did you know that most adults need about eight hours a night?\n' +
+  '→ [{"en":"Did you know","cn":"你知道吗"},{"en":"that most adults","cn":"大多数成年人"},{"en":"need about eight hours","cn":"需要大约八个小时"},{"en":"a night?","cn":"每晚"}]，整句：你知道大多数成年人每晚需要大约八小时睡眠吗？\n' +
+  '返回：{"items":[{"i":原样返回的序号,"groups":[{"en":"意群原文","cn":"这个意群自己的中文意思"}],"sentCn":"整句的中文翻译"}]}\n\n';
 async function aiGroups(sess){
   const n = sess.sents.length, per = new Array(n).fill(null);
   for (let s0 = 0; s0 < n; s0 += 20){
@@ -2767,7 +2773,11 @@ async function aiGroups(sess){
       const k = +it.i; if (!(k >= s0 && k < n)) continue;
       const {a, b} = S.sents[k];
       const real = []; for (let i = a; i <= b; i++) if (norm(wd(i))) real.push(i);
-      const chunks = (it.chunks || []).map(c => String(c).trim()).filter(Boolean);
+      /* 新格式：groups 里每个意群和它的中文成对；也兼容旧格式 chunks + cn */
+      const pairs = Array.isArray(it.groups) ? it.groups.map(g => ({en: String(g?.en || '').trim(), cn: String(g?.cn || '').trim()}))
+        : (it.chunks || []).map((c, ci) => ({en: String(c).trim(), cn: String((it.cn || [])[ci] || '').trim()}));
+      const good = pairs.filter(x => x.en);
+      const chunks = good.map(x => x.en);
       const toks = chunks.map(c => c.split(/\s+/).filter(x => norm(x)));
       const flat = toks.flat();
       if (flat.length !== real.length || flat.some((x, ix) => norm(x) !== norm(wd(real[ix])))) continue;   // 对不上就用规则切分
@@ -2776,22 +2786,22 @@ async function aiGroups(sess){
         if (!t.length) return;
         q += t.length;
         const gb = q === real.length ? b : real[q - 1];
-        gs.push({a: prevB + 1, b: gb, cn: (it.cn || [])[ci] || ''}); prevB = gb;
+        gs.push({a: prevB + 1, b: gb, cn: good[ci].cn}); prevB = gb;
       });
       if (gs.length) per[k] = gs;
-      if (it.sentCn && !S.sentCn[k]) S.sentCn[k] = it.sentCn;
+      if (it.sentCn) S.sentCn[k] = it.sentCn;
     }
   }
   return per;
 }
 function ensureAiGroups(){
   renderGroupInfo();
-  if (!S?.groups || S.gsrc === 'ai' || aiGrouping || !aiKey()) return;
+  if (!S?.groups || (S.gsrc === 'ai' && S.gver === GROUP_VER) || aiGrouping || !aiKey()) return;
   const sess = S;
   aiGrouping = aiGroups(sess).then(per => {
     if (sess !== S) return;
     const doneKeys = new Set(S.groups.filter((_, k) => S.gdone?.[k]).map(g => g.a + '-' + g.b));
-    S.groups = buildGroups(per); S.gsrc = 'ai'; S.gana = {}; S.gdone = {};
+    S.groups = buildGroups(per); S.gsrc = 'ai'; S.gver = GROUP_VER; S.gana = {}; S.gdone = {};
     S.groups.forEach((g, k) => { if (doneKeys.has(g.a + '-' + g.b)) S.gdone[k] = true; });
     save(); groupMsg = '';
     renderStats();
