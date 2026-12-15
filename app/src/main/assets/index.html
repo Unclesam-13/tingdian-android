@@ -210,6 +210,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
 
 /* 明听：字幕选取 */
 .transcript .w{cursor:pointer}
+.transcript .w.tnow{background:color-mix(in srgb,var(--accent) 22%,transparent)}
 .transcript .w.selr{background:var(--mark-soft);box-shadow:0 0 0 1.5px var(--mark);color:var(--ink)}
 .selbar{position:sticky;bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 10px);z-index:6;background:var(--panel);border:1px solid var(--mark);border-radius:16px;padding:12px;display:grid;gap:10px;box-shadow:0 6px 20px color-mix(in srgb,#000 18%,transparent);max-height:40vh;overflow:auto}
 .selbar .shead{display:flex;gap:8px;align-items:center}
@@ -493,6 +494,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <div class="seg" id="lmode" role="group" aria-label="听的方式"><button data-m="blind" class="on">盲听</button><button data-m="open">明听（看字幕）</button></div>
     <div class="timeline" id="timeline"><div class="prog" id="prog"></div><div class="head" id="head"></div></div>
     <div class="seg" id="pmode" role="group" aria-label="播放方式"><button data-p="cont" class="on">整段连续</button><button data-p="sent">一句一句</button></div>
+    <div class="seg" id="contSrc" role="group" aria-label="发音来源"><button data-v="orig" class="on">原声</button><button data-v="tts">标准发音</button></div>
     <div class="ctrls" id="contCtrls">
       <button class="play primary" id="playBtn" aria-label="播放">▶</button>
       <button id="backBtn">↺ 3秒</button>
@@ -665,7 +667,7 @@ function show(name){
   screen = name;
   for (const s of ['home','settings','work','fav','bookImport','book']) $(s+'Screen').hidden = s !== name;
   if (name !== 'fav') favStop();
-  if (name !== 'work'){ audio.pause(); stopClip(); stopSpeak(); }
+  if (name !== 'work'){ try{ contStop(); }catch(e){} audio.pause(); stopClip(); stopSpeak(); }
   syncNative();
   window.scrollTo(0,0);
 }
@@ -1712,6 +1714,7 @@ function setView(v){
   const from = view;
   if (S && from && from !== v) capturePos(from);
   if (typeof lwStop === 'function'){ lwStop(); clearTimeout(lsAutoT); }
+  if (typeof contStop === 'function') contStop();
   view = v; stopClip(); stopSpeak(); if (v !== 'listen' && sel){ sel = null; renderSel(); }
   for (const k of ['listen','fine','review','drill','wfav']){
     $(k+'View').hidden = v !== k;
@@ -1781,9 +1784,57 @@ function sessProgressText(s){
 }
 
 /* ---------- 播放器 ---------- */
-function togglePlay(){ stopClip(); stopSpeak(); audio.paused ? audio.play().catch(()=>{}) : audio.pause(); }
+function togglePlay(){
+  if (lsVoice === 'tts' && view === 'listen' && pmode === 'cont') return contTtsPlay();
+  contStop(); stopClip(); stopSpeak(); audio.paused ? audio.play().catch(()=>{}) : audio.pause();
+}
+/* ---------- 整段连续 + 标准发音：从当前位置起一句一句朗读下去 ---------- */
+let contTok = 0, contRun = false;
+function contHighlight(a, b){
+  const tr = $('transcript');
+  tr.querySelectorAll('.w.tnow').forEach(el => el.classList.remove('tnow'));
+  if (a == null) return;
+  for (let i = a; i <= b; i++) tr.querySelector(`.w[data-i="${i}"]`)?.classList.add('tnow');
+  if (showSubs){ const el = tr.querySelector(`.w[data-i="${a}"]`); const ln = el?.closest('.sline') || el; if (ln) tr.scrollTop = ln.offsetTop - tr.offsetTop - 8; }
+}
+function contStop(){
+  if (!contRun) return;
+  contTok++; contRun = false; stopSpeak();
+  $('playBtn').textContent = '▶'; contHighlight(null);
+  native('setKeepScreenOn', false);
+  if (S) save();
+}
+async function contTtsPlay(){
+  if (contRun){ contStop(); return; }
+  if (!S?.sents?.length) return;
+  stopClip(); audio.pause();
+  let k = Math.max(0, sentOf(wordAt(audio.currentTime)));
+  const tok = ++contTok; contRun = true;
+  $('playBtn').textContent = '❚❚'; native('setKeepScreenOn', true);
+  for (; k < S.sents.length && tok === contTok; k++){
+    const {a, b} = S.sents[k];
+    audio.currentTime = S.words[a].s; S.pos = a;          // 进度条和意群同步跟着走
+    contHighlight(a, b);
+    if (k + 1 < S.sents.length) prefetchTts(cleanSent(k + 1), 'en');
+    await speak(cleanSent(k), 0.9 * (+$('rate').value || 1));
+    if (tok !== contTok) return;
+    await sleep(350);
+  }
+  if (tok === contTok){ contRun = false; $('playBtn').textContent = '▶'; contHighlight(null); native('setKeepScreenOn', false); save(); }
+}
+function renderSrcSegs(){
+  for (const id of ['lsSrc', 'contSrc']) $(id).querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === lsVoice));
+}
+$('contSrc').onclick = e => {
+  const b = e.target.closest('[data-v]'); if (!b || b.dataset.v === lsVoice) return;
+  const wasPlaying = contRun || !audio.paused;
+  contStop(); stopClip(); audio.pause();
+  lsVoice = b.dataset.v; LS.set('lh:lsvoice', lsVoice); lsPreK = -1;
+  renderSrcSegs();
+  if (wasPlaying) togglePlay();
+};
 $('playBtn').onclick = togglePlay;
-audio.onplay = () => { $('playBtn').textContent = '❚❚'; syncNative(); if (view === 'fine') fineControls(); if (view === 'listen' && pmode === 'sent') lsControls(); };
+audio.onplay = () => { if (contRun) contStop(); $('playBtn').textContent = '❚❚'; syncNative(); if (view === 'fine') fineControls(); if (view === 'listen' && pmode === 'sent') lsControls(); };
 audio.onpause = () => {
   if (S && view === 'listen' && pmode === 'cont' && !clip){ S.pos = wordAt(audio.currentTime); save(); }
   $('playBtn').textContent = '▶';
@@ -1794,7 +1845,16 @@ audio.onpause = () => {
   syncNative();
 };
 audio.onended = () => { if (view === 'listen' && S.marks.length) $('listenStatus').textContent = `听完了，这一轮标记了 ${S.marks.length} 处。点“听完了，练意群”。`; };
-$('backBtn').onclick = () => { audio.currentTime = Math.max(0, audio.currentTime - 3); };
+$('backBtn').onclick = () => {
+  if (lsVoice === 'tts' && S?.sents?.length){        // 标准发音：回到上一句
+    const running = contRun; contStop();
+    const k = Math.max(0, sentOf(wordAt(audio.currentTime)) - 1);
+    audio.currentTime = S.words[S.sents[k].a].s;
+    if (running) contTtsPlay();
+    return;
+  }
+  audio.currentTime = Math.max(0, audio.currentTime - 3);
+};
 $('rate').onchange = e => { audio.playbackRate = +e.target.value; };
 const dur = () => audio.duration || S?.duration || 1;
 function seekFromEvent(e){ const r = $('timeline').getBoundingClientRect(); audio.currentTime = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)) * dur(); }
@@ -1834,7 +1894,9 @@ function setPlayMode(m){
   pmode = m; LS.set('lh:pmode', m);
   $('pmode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.p === m));
   const sent = m === 'sent';
-  $('contCtrls').hidden = sent; $('lsPanel').hidden = !sent;
+  contStop();
+  $('contCtrls').hidden = sent; $('contSrc').hidden = sent; $('lsPanel').hidden = !sent;
+  renderSrcSegs();
   $('transcript').hidden = sent || !showSubs;
   if (sent){ clearSel(); lsRng = null; lsReveal = lmode === 'open'; renderLs(); }
   $('listenStatus').className = 'status';
@@ -1868,7 +1930,7 @@ function renderLs(){
   $('lsCn').textContent = lsReveal ? (S.sentCn?.[k] || '') : '';
   if (lsReveal && !S.sentCn?.[k]) translateSents([k, k + 1, k + 2].filter(x => x < S.sents.length), () => { if (pmode === 'sent') renderLs(); });
   $('lsReveal').textContent = lsReveal ? '藏原文' : '看原文';
-  $('lsSrc').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.v === lsVoice));
+  renderSrcSegs();
   if (lsVoice === 'tts' && lsPreK !== k && useAI()){   // 提前生成这句和每个词的标准发音
     lsPreK = k; prefetchTts(cleanSent(k), 'en');
     for (let i = a; i <= b; i++) prefetchTts(cleanWord(i), 'en');
@@ -3068,7 +3130,7 @@ $('relisten').onclick = () => {
 
 /* ---------- 启动 ---------- */
 
-document.addEventListener('visibilitychange', () => { if (document.hidden){ audio.pause(); stopSpeak(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden){ contStop(); audio.pause(); stopSpeak(); } });
 renderLib();
 renderEps();
 refreshFeeds(false);
