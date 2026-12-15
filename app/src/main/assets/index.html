@@ -1680,9 +1680,37 @@ function openWorkspace(){
   ensureGroups(); groupMsg = '';
   setTimeout(() => ensureAiGroups(), 0);
   sel = null;
-  renderTranscript(); renderTicks(); renderStats(); setView('listen'); setListenMode(lmode);
+  renderTranscript(); renderTicks(); renderStats(); view = ''; setView('listen'); setListenMode(lmode);
+}
+/* ---------- 盲听 ↔ 意群 进度同步：用“当前词” S.pos 把两边串起来 ---------- */
+function wordAt(t){ const W = S.words; let i = 0; for (let j = 0; j < W.length; j++){ if (W[j].s <= t + 0.05) i = j; else break; } return i; }
+function capturePos(from){
+  if (!S?.words?.length) return;
+  if (from === 'listen') S.pos = pmode === 'sent' && S.sents?.length ? S.sents[LS_K()].a : wordAt(audio.currentTime);
+  else if (from === 'drill'){ const x = D.list[D.i]; if (x?.m?._g != null) S.pos = S.groups[x.m._g].a; }
+  else return;
+  save();
+}
+function seekToWord(i){
+  const t = wordSpan(i, i)[0];
+  if (audio.readyState >= 1) audio.currentTime = t;
+  else audio.addEventListener('loadedmetadata', () => { audio.currentTime = t; }, {once: true});
+}
+function applyPosListen(){
+  if (S?.pos == null || !S.words?.length) return;
+  if (S.sents?.length) S.lsent = Math.max(0, sentOf(S.pos));
+  if (audio.paused) seekToWord(S.pos);
+  if (pmode === 'sent') renderLs();
+}
+function applyPosDrill(){
+  if (S?.pos == null || !D.list.length) return;
+  const idx = D.list.findIndex(x => x.m._g != null && S.groups[x.m._g].b >= S.pos);
+  D.i = idx < 0 ? D.list.length - 1 : idx; D.reveal = false;
+  renderDrill();
 }
 function setView(v){
+  const from = view;
+  if (S && from && from !== v) capturePos(from);
   if (typeof lwStop === 'function'){ lwStop(); clearTimeout(lsAutoT); }
   view = v; stopClip(); stopSpeak(); if (v !== 'listen' && sel){ sel = null; renderSel(); }
   for (const k of ['listen','fine','review','drill','wfav']){
@@ -1692,7 +1720,8 @@ function setView(v){
   if (v !== 'listen') audio.pause();
   if (v === 'review'){ renderRoundSel(); renderCards(); }
   if (v !== 'fine') restoreDrillPanel();
-  if (v === 'drill'){ if (D.src !== 'gall' && D.src !== 'gundone'){ D.src = 'gall'; D.i = S.gpos || 0; } renderDrillSrc(); buildDrill(); ensureAiGroups(); }
+  if (v === 'drill'){ if (D.src !== 'gall' && D.src !== 'gundone') D.src = 'gall'; renderDrillSrc(); buildDrill(); applyPosDrill(); ensureAiGroups(); }
+  if (v === 'listen' && from !== 'listen') applyPosListen();
   if (v === 'wfav') renderWfav();
   if (v === 'fine') openFine();
   syncNative();
@@ -1756,6 +1785,7 @@ function togglePlay(){ stopClip(); stopSpeak(); audio.paused ? audio.play().catc
 $('playBtn').onclick = togglePlay;
 audio.onplay = () => { $('playBtn').textContent = '❚❚'; syncNative(); if (view === 'fine') fineControls(); if (view === 'listen' && pmode === 'sent') lsControls(); };
 audio.onpause = () => {
+  if (S && view === 'listen' && pmode === 'cont' && !clip){ S.pos = wordAt(audio.currentTime); save(); }
   $('playBtn').textContent = '▶';
   /* 精听时句子刚放完的 2.5 秒内，音量键仍然算“听不懂” */
   if (view === 'fine' || (view === 'listen' && pmode === 'sent')){ fineGraceUntil = Date.now() + 2500; setTimeout(syncNative, 2600); }
@@ -1812,7 +1842,12 @@ function setPlayMode(m){
     : lmode === 'blind' ? '按 ▶ 开始盲听，听不懂就按下面的按钮。' : '点字幕里的一个词，再点另一个词，就选中这一段；点句子空白处选中整句。';
   syncNative();
 }
-$('pmode').onclick = e => { const b = e.target.closest('[data-p]'); if (b) setPlayMode(b.dataset.p); };
+$('pmode').onclick = e => {
+  const b = e.target.closest('[data-p]'); if (!b || b.dataset.p === pmode) return;
+  capturePos('listen');            // 整段 ↔ 一句一句 切换时，位置跟着走
+  setPlayMode(b.dataset.p);
+  applyPosListen();
+};
 function renderLs(){
   if (!S?.sents?.length) return;
   const k = LS_K(), {a, b} = S.sents[k];
@@ -1884,7 +1919,8 @@ async function lsPlay(slow){
 }
 function lsGo(d, play = true){
   lwStop(); stopClip(); clearTimeout(lsAutoT);
-  S.lsent = Math.min(Math.max(LS_K() + d, 0), S.sents.length - 1); save();
+  S.lsent = Math.min(Math.max(LS_K() + d, 0), S.sents.length - 1);
+  S.pos = S.sents[S.lsent].a; save();
   lsRng = null;
   lsReveal = lmode === 'open';
   renderLs();
@@ -2898,7 +2934,9 @@ function drillPlay(slow){
   else { const [a,b] = groupRange(x.m); playClip(...wordSpan(a, b), {rate: slow ? 0.7 : 1, id:x.m.id}); }
 }
 function drillGo(d){
-  stopClip(); D.cnOnce = false; dRng = null; if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
+  stopClip(); D.cnOnce = false; dRng = null;
+  setTimeout(() => { if (view === 'drill') capturePos('drill'); }, 0);   /* 在意群里翻动时记住位置 */
+  if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
 /* 只读这个意群的中文；还没有中文时先让 AI 生成 */
 async function drillZhGroup(){
   const x = D.list[D.i]; if (!x) return;
