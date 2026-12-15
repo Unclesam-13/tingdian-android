@@ -226,6 +226,9 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
 .badge{font:600 13px var(--f-mono);background:var(--mark-soft);color:var(--mark);padding:3px 9px;border-radius:7px}
 .hidden-text{font:700 28px/1.35 var(--f-display);text-align:center;padding:18px 4px;min-height:110px;display:grid;place-items:center;overflow-wrap:anywhere}
 .hidden-text.masked{color:var(--muted);letter-spacing:.18em;font-weight:500}
+#drillText{display:flex;flex-wrap:wrap;justify-content:center;align-content:center;gap:4px 10px;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:none}
+#drillText .dw{cursor:pointer;border-radius:6px;padding:0 3px}
+#drillText .dw.rng{background:var(--mark-soft);box-shadow:0 0 0 1.5px var(--mark);color:var(--ink)}
 .drill-cn{text-align:center;font-size:18px;color:var(--accent);min-height:1.6em}
 .drill-cn .sent{display:block;font-size:14px;color:var(--muted)}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
@@ -572,6 +575,13 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
       </div>
       <div class="hidden-text" id="drillText">还没有难点</div>
       <div class="drill-cn" id="drillCn"></div>
+      <div id="dRngBox" hidden style="display:grid;gap:6px">
+        <span class="hint" id="dRngText" style="text-align:center"></span>
+        <div class="rngbar"><button class="primary" data-r="play">▶ 再听</button><button data-r="slow">慢速</button><button data-r="mean" id="dMeanBtn">显示含义</button>
+          <button class="favbtn" data-r="fav" id="dRngFav" style="grid-column:span 2">☆ 收藏</button><button data-r="close">✕ 取消</button></div>
+        <div id="dRngInfo"></div>
+      </div>
+      <span class="hint" style="text-align:center">轻点一个词单独听；长按一个词再滑动，选中连续几个词一起听</span>
       <div class="grid2">
         <button class="primary" id="drillPlay">▶ 播放</button>
         <button id="drillSlow">慢速</button>
@@ -1941,20 +1951,21 @@ function renderRng(){
 }
 /* 显示含义：选中的单词 + 每个词和整段在本句中的中文意思 */
 let lsMean = LS.get('lh:lsmean', false);
-function renderRngInfo(){
-  const box = $('lsRngInfo');
-  if (!lsRng || !lsMean){ box.innerHTML = ''; return; }
-  const {a, b} = lsRng, j = S.lookups?.[a + '-' + b];
-  if (j){
-    const rows = (j.words || []).filter(w => (w.word || '').trim()).map(w => `<div class="wrow"><span><b>${esc(w.word)}</b><span class="ipa">${esc(w.ipa || '')}</span></span><span class="mn">${esc(w.meaning || '')}</span><button data-sa="ttsw" data-w="${esc(w.word)}" aria-label="标准发音">🔈</button></div>`).join('');
-    box.innerHTML = `<div class="look">
+/* 选中几个词后的“含义”卡片：整段中文 + 每个词一行（单词、音标、意思、发音） */
+function rngLookupHtml(j){
+  const rows = (j.words || []).filter(w => (w.word || '').trim()).map(w => `<div class="wrow"><span><b>${esc(w.word)}</b><span class="ipa">${esc(w.ipa || '')}</span></span><span class="mn">${esc(w.meaning || '')}</span><button data-sa="ttsw" data-w="${esc(w.word)}" aria-label="标准发音">🔈</button></div>`).join('');
+  return `<div class="look">
       <div class="row" style="gap:8px"><span class="cnline grow" style="font-size:16px">${esc(j.cn || '')}</span><button class="small" data-sa="tts">🔈 整段</button></div>
       ${j.sound ? `<div class="sound" style="font-size:13px"><b>发音：</b>${esc(j.sound)}</div>` : ''}
       ${rows ? `<div class="wrows">${rows}</div>` : ''}
       ${j.explain ? `<div class="hint">${esc(j.explain)}</div>` : ''}
     </div>`;
-    return;
-  }
+}
+function renderRngInfo(){
+  const box = $('lsRngInfo');
+  if (!lsRng || !lsMean){ box.innerHTML = ''; return; }
+  const {a, b} = lsRng, j = S.lookups?.[a + '-' + b];
+  if (j){ box.innerHTML = rngLookupHtml(j); return; }
   box.innerHTML = '<span class="hint">正在查询中文意思…</span>';
   fetchLookup(a, b).then(() => { if (lsRng && lsRng.a === a && lsRng.b === b) renderRngInfo(); })
     .catch(err => { if (lsRng && lsRng.a === a && lsRng.b === b) box.innerHTML = `<span class="status err">查询失败：${esc(err.message)}</span>`; });
@@ -2857,7 +2868,12 @@ function renderDrill(){
   const text = groupText(x.m);
   if (D.voice === 'tts') prefetchTts(text, 'en');
   t.className = 'hidden-text' + (D.reveal ? '' : ' masked');
-  t.textContent = D.reveal ? groupShow(x.m) : text.split(' ').map(w => '•'.repeat(Math.min(w.length, 8))).join('  ');
+  const [ga, gb] = groupRange(x.m);
+  if (dRng && (dRng.a < ga || dRng.b > gb)) dRng = null;
+  let wh = '';
+  for (let i = ga; i <= gb; i++){ const w = wd(i); wh += `<span class="dw" data-i="${i}">${esc(D.reveal ? w : '•'.repeat(Math.min(w.replace(/[^\w'’-]/g, '').length || 1, 8)))}</span>`; }
+  t.innerHTML = wh;
+  renderDRng();
   $('drillReveal').textContent = D.reveal ? '隐藏文字' : '显示文字';
   const fv = isFav(...groupRange(x.m));
   $('drillFav').textContent = fv ? '★ 已收藏' : '☆ 收藏'; $('drillFav').classList.toggle('on', fv); $('drillFav').disabled = false;
@@ -2872,7 +2888,7 @@ function drillPlay(slow){
   else { const [a,b] = groupRange(x.m); playClip(...wordSpan(a, b), {rate: slow ? 0.7 : 1, id:x.m.id}); }
 }
 function drillGo(d){
-  stopClip(); D.cnOnce = false; if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
+  stopClip(); D.cnOnce = false; dRng = null; if (!D.list.length) return; D.i = (D.i + d + D.list.length) % D.list.length; D.reveal = false; stopClip(); stopSpeak(); renderDrill(); drillPlay(false); }
 /* 只读这个意群的中文；还没有中文时先让 AI 生成 */
 async function drillZhGroup(){
   const x = D.list[D.i]; if (!x) return;
@@ -2892,6 +2908,80 @@ function drillZh(){
   if (a && (a.phrase_cn || a.translation)){ stopClip(); speakZh([a.phrase_cn, a.translation]); }
   else { $('drillStatus').textContent = '还没有中文翻译，正在生成…'; if (!x.m._busy) analyze([x.m]); }
 }
+/* ---------- 意群面板：轻点听单词，长按滑动选连续几个词 ---------- */
+let dRng = null, dlp = null;
+function dPlayRange(a, b, slow){
+  stopSpeak();
+  if (D.voice === 'tts'){
+    stopClip();
+    const w = []; for (let i = a; i <= b; i++) w.push(cleanWord(i));
+    speak(w.join(' '), slow ? 0.6 : (a === b ? 0.8 : 0.85));
+  } else playClip(...wordSpan(a, b), {id: 'dsel', rate: slow ? 0.7 : (a === b ? 0.9 : 1)});
+}
+function renderDRng(){
+  const box = $('dRngBox');
+  $('drillText').querySelectorAll('.dw').forEach(el => { const i = +el.dataset.i; el.classList.toggle('rng', !!dRng && i >= dRng.a && i <= dRng.b); });
+  box.hidden = !dRng;
+  if (!dRng){ $('dRngInfo').innerHTML = ''; return; }
+  const {a, b} = dRng;
+  $('dRngText').textContent = (D.reveal || lsMean) ? `已选：${rangeText(a, b)}` : `已选 ${b - a + 1} 个词`;
+  $('dMeanBtn').textContent = lsMean ? '隐藏含义' : '显示含义'; $('dMeanBtn').classList.toggle('on', lsMean);
+  const fv = isFav(a, b); $('dRngFav').textContent = fv ? '★ 已收藏' : '☆ 收藏'; $('dRngFav').classList.toggle('on', fv);
+  const info = $('dRngInfo');
+  if (!lsMean){ info.innerHTML = ''; return; }
+  const j = S.lookups?.[a + '-' + b];
+  if (j){ info.innerHTML = rngLookupHtml(j); return; }
+  info.innerHTML = '<span class="hint">正在查询中文意思…</span>';
+  fetchLookup(a, b).then(() => { if (dRng && dRng.a === a && dRng.b === b) renderDRng(); })
+    .catch(err => { if (dRng && dRng.a === a && dRng.b === b) info.innerHTML = `<span class="status err">查询失败：${esc(err.message)}</span>`; });
+}
+const dT = $('drillText');
+dT.addEventListener('contextmenu', e => e.preventDefault());
+dT.addEventListener('pointerdown', e => {
+  const w = e.target.closest('.dw'); if (!w) return;
+  const i = +w.dataset.i;
+  dlp = {i, x: e.clientX, y: e.clientY, long: false, moved: false};
+  try{ dT.setPointerCapture(e.pointerId); }catch(err){}
+  dlp.timer = setTimeout(() => {
+    if (!dlp) return;
+    dlp.long = true; stopClip(); stopSpeak();
+    dRng = {s: i, a: i, b: i}; renderDRng();
+    if (cfg.vibrate){ if (NATIVE) native('vibrate', 25); else try{ navigator.vibrate?.(25); }catch(err){} }
+  }, 400);
+});
+dT.addEventListener('pointermove', e => {
+  if (!dlp) return;
+  if (!dlp.long){ if (Math.hypot(e.clientX - dlp.x, e.clientY - dlp.y) > 12){ clearTimeout(dlp.timer); dlp.moved = true; } return; }
+  const el = document.elementFromPoint(e.clientX, e.clientY)?.closest?.('.dw');
+  if (!el || !dT.contains(el)) return;
+  const j = +el.dataset.i, a = Math.min(dRng.s, j), b = Math.max(dRng.s, j);
+  if (a !== dRng.a || b !== dRng.b){ dRng.a = a; dRng.b = b; renderDRng(); }
+});
+function dlpEnd(cancel){
+  if (!dlp) return;
+  clearTimeout(dlp.timer);
+  const p = dlp; dlp = null;
+  if (p.long){ if (!cancel) dPlayRange(dRng.a, dRng.b, false); }
+  else if (!p.moved && !cancel){ dRng = null; renderDRng(); dPlayRange(p.i, p.i, false); }
+}
+dT.addEventListener('pointerup', () => dlpEnd(false));
+dT.addEventListener('pointercancel', () => dlpEnd(true));
+$('dRngBox').addEventListener('click', e => {
+  const b = e.target.closest('[data-r],[data-sa]'); if (!b || !dRng) return;
+  const {a, b: z} = dRng;
+  if (b.dataset.sa === 'ttsw'){ stopClip(); speak(b.dataset.w, 0.8); return; }
+  if (b.dataset.sa === 'tts'){ const w = []; for (let i = a; i <= z; i++) w.push(cleanWord(i)); stopClip(); speak(w.join(' '), 0.85); return; }
+  const r = b.dataset.r;
+  if (r === 'play') dPlayRange(a, z, false);
+  if (r === 'slow') dPlayRange(a, z, true);
+  if (r === 'close'){ dRng = null; renderDRng(); stopClip(); stopSpeak(); }
+  if (r === 'mean'){ lsMean = !lsMean; LS.set('lh:lsmean', lsMean); renderDRng(); }
+  if (r === 'fav'){
+    if (isFav(a, z)) removeFav(a, z).then(renderDRng);
+    else { const lk = S.lookups?.[a + '-' + z]; openFavSheet(a, z, {cn: lk?.cn, note: lk?.sound}); }
+  }
+});
+
 $('drillPlay').onclick = () => drillPlay(false);
 $('drillSlow').onclick = () => drillPlay(true);
 $('drillZh').onclick = drillZh;
@@ -2914,7 +3004,7 @@ $('drillDone').onclick = () => {
 $('drillAna').onclick = e => { const el = e.target.closest('[data-act]'); if (el) cardAction(el); };
 /* 左右滑动切换意群 */
 let sx = null, sy = null;
-$('drillView').addEventListener('touchstart', e => { if (e.target.closest('select,input')) return; sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
+$('drillView').addEventListener('touchstart', e => { if (e.target.closest('select,input,#drillText,#dRngBox')){ sx = null; return; } sx = e.touches[0].clientX; sy = e.touches[0].clientY; }, {passive:true});
 $('drillView').addEventListener('touchend', e => {
   if (sx == null) return;
   const dx = e.changedTouches[0].clientX - sx, dy = e.changedTouches[0].clientY - sy; sx = null;
