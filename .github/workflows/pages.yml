@@ -30,8 +30,15 @@ jobs:
       - name: Build site and mirror feeds
         run: python web/build_site.py site
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: site
+      # 部署偶尔会因为 GitHub 端找不到刚上传的文件包而失败，等一会儿自动重试一次
       - id: deployment
+        uses: actions/deploy-pages@v4
+        continue-on-error: true
+      - if: steps.deployment.outcome == 'failure'
+        run: sleep 60
+      - id: deployment_retry
+        if: steps.deployment.outcome == 'failure'
         uses: actions/deploy-pages@v4
