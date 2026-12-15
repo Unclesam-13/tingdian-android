@@ -2902,12 +2902,8 @@ async function drillZhGroup(){
   }
   if (cn){ stopClip(); speakZh([cn]); }
 }
-function drillZh(){
-  const x = D.list[D.i]; if (!x) return;
-  const a = drillAnaOf(x.m);
-  if (a && (a.phrase_cn || a.translation)){ stopClip(); speakZh([a.phrase_cn, a.translation]); }
-  else { $('drillStatus').textContent = '还没有中文翻译，正在生成…'; if (!x.m._busy) analyze([x.m]); }
-}
+/* “中文朗读”按钮和 C 键：只读这个意群的中文，不读整句 */
+function drillZh(){ drillZhGroup(); }
 /* ---------- 意群面板：轻点听单词，长按滑动选连续几个词 ---------- */
 let dRng = null, dlp = null;
 function dPlayRange(a, b, slow){
