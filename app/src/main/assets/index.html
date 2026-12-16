@@ -389,7 +389,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <h2>难点定位</h2>
     <label class="f">回溯窗口（秒）：按键前多长时间内的词算难点<input type="number" id="lookback" step="0.1" min="0.5" max="6" value="2.2" inputmode="decimal"></label>
     <label class="f">反应延迟（秒）：按键前这段时间忽略<input type="number" id="lag" step="0.05" min="0" max="2" value="0.25" inputmode="decimal"></label>
-    <label class="toggle" id="volGroupWrap"><input type="checkbox" id="volMark"> 练意群时用音量键：下键 = 下一个，上键 = 中文意思</label>
+    <label class="toggle" id="volGroupWrap"><input type="checkbox" id="volMark"> 练意群和“一句一句”时用音量键：下键短按重听、长按下一个；上键短按读中文、长按上一个</label>
     <label class="toggle"><input type="checkbox" id="vibrate" checked> 操作时震动提示</label>
   </section>
   <section class="panel">
@@ -1758,18 +1758,40 @@ function syncNative(){
   const playing = !audio.paused;
   const listening = screen === 'work' && ((view === 'listen' && (playing || (pmode === 'sent' && Date.now() < fineGraceUntil))) || (view === 'fine' && (playing || Date.now() < fineGraceUntil)));
   native('setKeepScreenOn', screen === 'work' && !audio.paused);
-  /* 练意群时接管音量键：下键 = 下一个意群，上键 = 显示并朗读中文 */
-  const groupDrill = screen === 'work' && (view === 'drill' || (view === 'fine' && F?.stage === 'group')) && D.list.length > 0;
-  native('setVolumeKeyMark', !!(cfg.volMark && groupDrill));
+  native('setVolumeKeyMark', !!(cfg.volMark && volTarget()));
 }
-window.onVolumeKey = which => {
-  const groupDrill = screen === 'work' && (view === 'drill' || (view === 'fine' && F?.stage === 'group')) && D.list.length > 0;
-  if (!groupDrill) return false;
-  if (cfg.vibrate) native('vibrate', 20);
-  if (which === 'down') drillGo(1);
-  else { D.cnOnce = true; renderDrill(); drillZhGroup(); }
+/* 音量键接管的地方：练意群，和盲听里的“一句一句” */
+function volTarget(){
+  if (screen !== 'work') return null;
+  if ((view === 'drill' || (view === 'fine' && F?.stage === 'group')) && D.list.length > 0) return 'drill';
+  if (view === 'listen' && pmode === 'sent' && S?.sents?.length) return 'sent';
+  return null;
+}
+/* 下键：短按 = 重复播放，长按 = 下一个；上键：短按 = 播放中文，长按 = 上一个 */
+window.onVolumeKey = (which, long) => {
+  const t = volTarget(); if (!t) return false;
+  if (cfg.vibrate) native('vibrate', long ? 45 : 20);
+  const act = which === 'down' ? (long ? 'next' : 'again') : (long ? 'prev' : 'zh');
+  if (t === 'drill'){
+    if (act === 'next') drillGo(1);
+    else if (act === 'prev') drillGo(-1);
+    else if (act === 'again'){ stopClip(); stopSpeak(); drillPlay(false); }
+    else { D.cnOnce = true; renderDrill(); drillZhGroup(); }
+  } else {
+    if (act === 'next') lsGo(1);
+    else if (act === 'prev') lsGo(-1);
+    else if (act === 'again'){ lwStop(); stopClip(); lsPlay(false); }
+    else lsSpeakZh();
+  }
   return true;
 };
+/* 一句一句：只朗读这一句的中文（还没翻译时先翻译） */
+function lsSpeakZh(){
+  const k = LS_K(), go = () => { const cn = S.sentCn?.[k]; if (cn && LS_K() === k){ lwStop(); stopClip(); speakZh([cn]); } };
+  if (S.sentCn?.[k]) return go();
+  if (!aiKey()){ const st = $('listenStatus'); st.className = 'status err'; st.textContent = '还没有中文，请先在设置里填写 API Key'; return; }
+  translateSents([k, k + 1, k + 2].filter(x => x < S.sents.length), () => { if (pmode === 'sent') renderLs(); go(); });
+}
 if (!NATIVE) $('volGroupWrap').hidden = true;
 
 const marksOf = r => r === S.round ? S.marks : (S.history.find(h => h.round === r)?.marks || []);

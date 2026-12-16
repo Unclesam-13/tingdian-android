@@ -239,15 +239,37 @@ class MainActivity : Activity() {
         runOnUiThread { web.evaluateJavascript(js, null) }
     }
 
-    /** 练意群时：音量下键 = 下一个意群，音量上键 = 中文意思（由网页决定何时接管音量键） */
+    /** 练意群 / 一句一句时接管音量键（由网页决定何时接管）：
+     *  下键短按 = 重复播放，长按 = 下一个；上键短按 = 播放中文，长按 = 上一个。
+     *  按住约 0.5 秒就算长按，不用等松手。 */
+    private val keyHandler = android.os.Handler(android.os.Looper.getMainLooper())
+    private var pressedKey = 0
+    private var longFired = false
+    private val longPress = Runnable {
+        longFired = true
+        sendVolumeKey(pressedKey, true)
+    }
+    private fun sendVolumeKey(code: Int, long: Boolean) {
+        val which = if (code == KeyEvent.KEYCODE_VOLUME_DOWN) "down" else "up"
+        web.evaluateJavascript("window.onVolumeKey && onVolumeKey('$which', $long)", null)
+    }
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
         val code = event.keyCode
-        if (volumeMark && (code == KeyEvent.KEYCODE_VOLUME_DOWN || code == KeyEvent.KEYCODE_VOLUME_UP)) {
-            if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
-                val which = if (code == KeyEvent.KEYCODE_VOLUME_DOWN) "down" else "up"
-                web.evaluateJavascript("window.onVolumeKey && onVolumeKey('$which')", null)
-            }
+        if (code != KeyEvent.KEYCODE_VOLUME_DOWN && code != KeyEvent.KEYCODE_VOLUME_UP) return super.dispatchKeyEvent(event)
+        if (event.action == KeyEvent.ACTION_DOWN && event.repeatCount == 0) {
+            if (!volumeMark) return super.dispatchKeyEvent(event)
+            keyHandler.removeCallbacks(longPress)
+            pressedKey = code; longFired = false
+            keyHandler.postDelayed(longPress, 500)
             return true
+        }
+        if (pressedKey == code) {
+            if (event.action == KeyEvent.ACTION_UP) {
+                keyHandler.removeCallbacks(longPress)
+                if (!longFired) sendVolumeKey(code, false)
+                pressedKey = 0
+            }
+            return true   // 按住时的重复事件也吃掉，不改音量
         }
         return super.dispatchKeyEvent(event)
     }
