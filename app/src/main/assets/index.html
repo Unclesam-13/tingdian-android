@@ -65,24 +65,11 @@ button{transition:transform .08s,background-color .15s,color .15s}
 .item .meta .warn{color:var(--mark);font-weight:600}
 .item .del{grid-row:1 / span 2;grid-column:2;min-height:36px;padding:6px 10px;font-size:13px;color:var(--muted)}
 .item.busy{border-color:var(--accent)}
-.daily{display:grid;gap:10px}
 .sechead{display:flex;align-items:center;gap:8px;margin-top:6px}
 .sechead h2{flex:1}
 .chips{display:flex;gap:8px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
 .chips::-webkit-scrollbar{display:none}
 .chip{flex:none;min-height:34px;padding:4px 12px;border-radius:999px;font-size:13px;white-space:nowrap}
-.chip .stale{font-size:11px;color:var(--muted);margin-left:4px}
-.chip.on .stale{color:inherit;opacity:.8}
-.eps{display:grid;gap:8px}
-.ep{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:22px;padding:12px 14px;text-align:left;width:100%}
-.ep .t{font-weight:600;line-height:1.4;overflow-wrap:anywhere}
-.ep .m{font-size:12px;color:var(--muted);display:flex;gap:8px;flex-wrap:wrap}
-.ep .tag{grid-row:1 / span 2;grid-column:2;font-size:12px;font-weight:600;padding:3px 9px;border-radius:999px;background:var(--mark-soft);color:var(--mark);white-space:nowrap}
-.ep .tag.doneTag{background:color-mix(in srgb,var(--accent) 14%,transparent);color:var(--accent)}
-.ep.busy{border-color:var(--accent)}
-.feedrow{display:grid;grid-template-columns:1fr auto;gap:2px 8px;align-items:center;border:1px solid var(--line);border-radius:14px;padding:8px 10px}
-.feedrow .u{font-size:12px;color:var(--muted);overflow-wrap:anywhere}
-.feedrow button{grid-row:1 / span 2;grid-column:2;min-height:34px;padding:4px 10px;font-size:13px}
 
 /* workspace */
 .work{padding-bottom:calc(var(--nav-h) + env(safe-area-inset-bottom,0px) + 34px)}
@@ -267,8 +254,8 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
 .small{font-size:13px;min-height:36px;padding:6px 12px}
 
 /* 圆润卡片：去掉硬边框，用柔和阴影 */
-.item,.ep,.fav,.card,.bookbtn,.sec{border-color:transparent;box-shadow:var(--shadow)}
-.item.busy,.ep.busy,.sec.busy{border-color:var(--accent)}
+.item,.fav,.card,.bookbtn,.sec{border-color:transparent;box-shadow:var(--shadow)}
+.item.busy,.sec.busy{border-color:var(--accent)}
 .chip:not(.on),.pchip:not(.on){border-color:transparent;box-shadow:var(--shadow)}
 .pchip.done:not(.on){box-shadow:inset 0 0 0 1.5px var(--accent)}
 .sl{border-radius:18px}
@@ -281,7 +268,7 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
   :root{--side-w:104px}
   .screen{max-width:1240px;padding-left:32px;padding-right:32px;padding-top:20px;gap:16px}
   #settingsScreen,#bookImportScreen{max-width:820px}
-  /* 首页：左边每日更新，右边书架和我的音频 */
+  /* 首页：左边导入和书架，右边我的音频 */
   .homecols{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:28px;align-items:start}
   /* 列表按宽度自动分多列 */
   .favlist,#cards,.secs{grid-template-columns:repeat(auto-fill,minmax(360px,1fr));align-items:start}
@@ -322,45 +309,28 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <button class="iconbtn" id="openFav" aria-label="收藏夹">★</button>
     <button class="iconbtn" id="openSettings" aria-label="设置">⚙</button>
   </div>
-  <p class="hint" style="margin:-6px 0 0">盲听时按“听不懂”，自动定位难点意群，练到熟悉再重听。</p>
+  <p class="hint" style="margin:-6px 0 0">导入自己的英语音频或文字，先盲听，再逐句、逐意群练熟。</p>
   <div class="panel" id="keyWarn" hidden>
     <b>先填写 API Key</b>
-    <span class="status">转写字幕用 OpenAI Whisper，需要你自己的 OpenAI API Key。</span>
+    <span class="status" id="keyWarnText"></span>
     <button class="primary" id="keyWarnBtn">去设置</button>
   </div>
   <div class="homecols">
   <div class="colA">
-  <section class="daily">
-    <div class="sechead">
-      <h2>每日更新</h2>
-      <button class="small" id="manageFeeds">管理订阅</button>
-      <button class="small" id="refreshFeeds">刷新</button>
-    </div>
-    <div class="chips" id="feedChips"></div>
-    <span class="status" id="feedStatus"></span>
-    <div class="eps" id="eps"></div>
-    <div class="panel" id="feedPanel" hidden>
-      <h2>我的订阅</h2>
-      <div id="feedList" style="display:grid;gap:8px"></div>
-      <label class="f">添加播客订阅地址（RSS）<input type="text" id="feedUrl" placeholder="https://…/feed.xml" autocomplete="off" inputmode="url"></label>
-      <div class="grid2"><button class="primary" id="addFeed">添加</button><button id="restoreFeeds">恢复内置订阅</button></div>
-      <span class="hint">在苹果播客、小宇宙或 Podnews 上搜到节目后，复制它的 RSS 地址粘贴到这里。</span>
-    </div>
-  </section>
-  </div>
-  <div class="colB">
-  <section id="shelfBox" hidden style="display:grid;gap:10px">
-    <div class="sechead"><h2>书架</h2></div>
-    <div class="shelf" id="shelf"></div>
-  </section>
-
-  <div class="sechead"><h2>我的音频</h2></div>
+  <div class="sechead" style="margin-top:0"><h2>导入</h2></div>
   <div class="importrow">
-    <button class="import" id="importBtn"><b>＋ 导入音频</b><span class="hint">mp3 / m4a / wav，≤ 25MB</span></button>
+    <button class="import" id="importBtn"><b>＋ 导入音频</b><span class="hint" id="importHint">mp3 / m4a / wav</span></button>
     <button class="import" id="importTextBtn"><b>＋ 导入文字听书</b><span class="hint">粘贴文字或选 .txt，自动朗读</span></button>
   </div>
   <input type="file" id="fileInput" accept="audio/*,video/mp4,video/webm" hidden>
   <span class="status" id="homeStatus"></span>
+  <section id="shelfBox" hidden style="display:grid;gap:10px">
+    <div class="sechead"><h2>书架</h2></div>
+    <div class="shelf" id="shelf"></div>
+  </section>
+  </div>
+  <div class="colB">
+  <div class="sechead" style="margin-top:0"><h2>我的音频</h2></div>
   <div class="lib" id="lib"></div>
   </div>
   </div>
@@ -373,7 +343,21 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <span class="title">设置</span>
   </div>
   <section class="panel">
-    <h2>API</h2>
+    <h2>服务</h2>
+    <label class="f">所在地区
+      <select id="region">
+        <option value="cn">中国大陆 · 阿里云百炼</option>
+        <option value="intl">海外 · OpenAI</option>
+      </select></label>
+    <div id="cnBox" style="display:grid;gap:12px" hidden>
+      <label class="f">阿里云百炼 API Key<input type="password" id="aliKey" placeholder="sk-..." autocomplete="off"></label>
+      <span class="hint">一个 Key 就包含语音识别、翻译讲解和朗读。到 bailian.console.aliyun.com 开通并创建，地域选“华北2（北京）”。</span>
+      <span class="hint" id="aliWebNote" hidden style="color:var(--err)">阿里云不允许网页直接调用。网页版要在下面填中转服务器的地址才能用；安卓 App 可以直接用。</span>
+      <label class="f">接口地址<input type="text" id="aliBase" autocomplete="off" inputmode="url"></label>
+      <label class="f">语音识别模型<input type="text" id="aliAsr" autocomplete="off"></label>
+      <label class="f">翻译讲解模型<input type="text" id="aliModel" autocomplete="off"></label>
+    </div>
+    <div id="intlBox" style="display:grid;gap:12px">
     <label class="f">OpenAI API Key（Whisper 转写）<input type="password" id="openaiKey" placeholder="sk-..." autocomplete="off"></label>
     <label class="f">接口地址（用中转服务时修改）<input type="text" id="baseUrl" value="https://api.openai.com/v1" autocomplete="off"></label>
     <label class="f">AI 分析使用
@@ -383,7 +367,8 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
       </select></label>
     <label class="f">模型<input type="text" id="aiModel" value="gpt-4o-mini" autocomplete="off"></label>
     <label class="f" id="claudeKeyWrap" hidden>Anthropic API Key<input type="password" id="claudeKey" placeholder="sk-ant-..." autocomplete="off"></label>
-    <span class="hint">Key 只保存在这台手机上。</span>
+    </div>
+    <span class="hint">Key 只保存在这台设备上。</span>
   </section>
   <section class="panel">
     <h2>难点定位</h2>
@@ -396,9 +381,26 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
     <h2>朗读声音</h2>
     <label class="f">发音引擎
       <select id="ttsEngine">
-        <option value="ai">OpenAI 自然人声（推荐）</option>
+        <option value="ai">自然人声（推荐）</option>
         <option value="system">手机系统朗读（离线、免费）</option>
       </select></label>
+    <div id="aliVoiceBox" style="display:grid;gap:12px" hidden>
+      <label class="f">英文人声
+        <select id="aliVoiceEn">
+          <option value="Jennifer">Jennifer · 美语女声</option>
+          <option value="Cherry">Cherry · 女声，亲切自然</option>
+          <option value="Serena">Serena · 女声，温柔</option>
+          <option value="Ethan">Ethan · 男声，温暖</option>
+        </select></label>
+      <label class="f">中文人声
+        <select id="aliVoiceZh">
+          <option value="Cherry">Cherry · 女声，亲切自然</option>
+          <option value="Serena">Serena · 女声，温柔</option>
+          <option value="Ethan">Ethan · 男声，温暖</option>
+        </select></label>
+      <label class="f">语音模型<input type="text" id="aliTts" autocomplete="off"></label>
+      <span class="hint">使用上面的百炼 Key，按字数计费。同一句生成一次后就存在手机里，再播放不收费。</span>
+    </div>
     <div id="aiVoiceBox" style="display:grid;gap:12px">
       <label class="f">英文人声
         <select id="ttsVoiceEn">
@@ -696,32 +698,58 @@ function goBack(){
   if (screen === 'work'){
     if (view !== 'listen'){ setView('listen'); return true; }
     if (S?.book && curBook?.id === S.book){ show('book'); renderBook(); return true; }
-    show('home'); renderLib(); refreshFeeds(false); return true;
+    show('home'); renderLib(); return true;
   }
   return false;
 }
 window.onAndroidBack = () => goBack();
 
 /* ---------- 设置 ---------- */
-let cfg = Object.assign({openaiKey:'', baseUrl:'https://api.openai.com/v1', aiProvider:'openai', aiModel:'gpt-4o-mini', claudeKey:'', lookback:2.2, lag:0.25, volMark:true, vibrate:true, ttsEngine:'ai', ttsVoiceEn:'coral', ttsVoiceZh:'nova', ttsModel:'gpt-4o-mini-tts'}, LS.get('lh:cfg', {}));
+const ALI_BASE = 'https://dashscope.aliyuncs.com';
+/* 第一次使用时按时区猜地区；已有设置的老用户保持 OpenAI */
+function guessRegion(){
+  if (LS.get('lh:cfg', null)) return 'intl';
+  try{ return /^Asia\/(Shanghai|Urumqi|Chongqing|Harbin)$/.test(Intl.DateTimeFormat().resolvedOptions().timeZone) ? 'cn' : 'intl'; }catch(e){ return 'intl'; }
+}
+const ALI_FIELDS = ['aliKey','aliBase','aliAsr','aliModel','aliTts','aliVoiceEn','aliVoiceZh'];
+let cfg = Object.assign({openaiKey:'', baseUrl:'https://api.openai.com/v1', aiProvider:'openai', aiModel:'gpt-4o-mini', claudeKey:'', lookback:2.2, lag:0.25, volMark:true, vibrate:true, ttsEngine:'ai', ttsVoiceEn:'coral', ttsVoiceZh:'nova', ttsModel:'gpt-4o-mini-tts',
+  region: guessRegion(), aliKey:'', aliBase:ALI_BASE, aliAsr:'fun-asr-flash-2026-06-15', aliModel:'qwen-plus', aliTts:'qwen3-tts-flash', aliVoiceEn:'Jennifer', aliVoiceZh:'Cherry'}, LS.get('lh:cfg', {}));
+const CN = () => cfg.region === 'cn';
+/* 转写和朗读用的 Key：大陆用阿里云百炼，海外用 OpenAI */
+const mainKey = () => CN() ? cfg.aliKey : cfg.openaiKey;
+const keyName = () => CN() ? '阿里云百炼 API Key' : 'OpenAI API Key';
+const maxMB = () => CN() ? 60 : 25;
+function syncRegionNotes(){
+  $('keyWarn').hidden = !!mainKey();
+  $('keyWarnText').textContent = CN() ? '语音识别、翻译和朗读用阿里云百炼，需要你自己的 API Key。在海外请到设置里把地区改成“海外”。'
+    : '语音识别、翻译和朗读用 OpenAI，需要你自己的 API Key。在中国大陆请到设置里把地区改成“中国大陆”。';
+  $('importHint').textContent = `mp3 / m4a / wav，≤ ${maxMB()}MB`;
+}
 let prevScreen = 'home';
 function openSettings(){ prevScreen = screen; loadCfgUI(); show('settings'); }
 $('openSettings').onclick = openSettings;
 $('keyWarnBtn').onclick = openSettings;
 function loadCfgUI(){
-  for (const k of ['openaiKey','baseUrl','aiProvider','aiModel','claudeKey','lookback','lag']) $(k).value = cfg[k];
+  for (const k of ['region','openaiKey','baseUrl','aiProvider','aiModel','claudeKey','lookback','lag', ...ALI_FIELDS]) $(k).value = cfg[k];
   $('volMark').checked = cfg.volMark; $('vibrate').checked = cfg.vibrate;
   $('ttsEngine').value = cfg.ttsEngine; $('ttsVoiceEn').value = cfg.ttsVoiceEn; $('ttsVoiceZh').value = cfg.ttsVoiceZh; $('ttsModel').value = cfg.ttsModel;
-  syncTtsUI();
+  syncRegionUI();
   $('claudeKeyWrap').hidden = cfg.aiProvider !== 'claude';
   $('settingsStatus').textContent = '';
 }
+function syncRegionUI(){
+  const cn = $('region').value === 'cn';
+  $('cnBox').hidden = !cn; $('intlBox').hidden = cn; $('aliWebNote').hidden = NATIVE;
+  syncTtsUI();
+}
+$('region').onchange = syncRegionUI;
 $('aiProvider').onchange = e => {
   $('claudeKeyWrap').hidden = e.target.value !== 'claude';
   $('aiModel').value = e.target.value === 'claude' ? 'claude-sonnet-5-5' : 'gpt-4o-mini';
 };
 $('saveSettings').onclick = () => {
   for (const k of ['openaiKey','baseUrl','aiProvider','aiModel','claudeKey']) cfg[k] = $(k).value.trim();
+  readAliUI();
   cfg.lookback = parseFloat($('lookback').value) || 2.2;
   cfg.lag = parseFloat($('lag').value) || 0;
   cfg.volMark = $('volMark').checked; cfg.vibrate = $('vibrate').checked;
@@ -729,7 +757,7 @@ $('saveSettings').onclick = () => {
   cfg.baseUrl = (cfg.baseUrl || 'https://api.openai.com/v1').replace(/\/+$/,'');
   LS.set('lh:cfg', cfg);
   $('settingsStatus').className = 'status'; $('settingsStatus').textContent = '已保存';
-  $('keyWarn').hidden = !!cfg.openaiKey;
+  syncRegionNotes();
 };
 
 function explainError(err, status){
@@ -752,6 +780,16 @@ async function apiFetch(url, opts){
 }
 $('testKey').onclick = async () => {
   const st = $('settingsStatus'); st.className = 'status';
+  if ($('region').value === 'cn'){
+    const old = {...cfg}; readAliUI(); const t = {...cfg}; cfg = old;
+    if (!t.aliKey){ st.className = 'status err'; st.textContent = '还没填阿里云百炼 API Key'; return; }
+    st.textContent = '正在测试…';
+    try{
+      await aliPost('/compatible-mode/v1/chat/completions', {model: t.aliModel, max_tokens: 5, messages: [{role: 'user', content: 'hi'}]}, {c: t});
+      st.textContent = '连接成功，Key 可用。记得点“保存”。';
+    }catch(e){ st.className = 'status err'; st.textContent = e.message; }
+    return;
+  }
   const key = $('openaiKey').value.trim(), base = ($('baseUrl').value.trim() || 'https://api.openai.com/v1').replace(/\/+$/,'');
   if (!key){ st.className = 'status err'; st.textContent = '还没填 OpenAI API Key'; return; }
   st.textContent = '正在测试…';
@@ -761,6 +799,125 @@ $('testKey').onclick = async () => {
     st.textContent = ok ? '连接成功，Key 可用。记得点“保存”。' : '连接成功，但这个 Key 看不到 whisper-1 模型，请检查项目权限';
   }catch(e){ st.className = 'status err'; st.textContent = e.message; }
 };
+
+/* ---------- 阿里云百炼（中国大陆） ----------
+   阿里云的接口不允许网页跨域调用：App 里由原生代码代发请求，网页版要填中转地址。 */
+const nativeCbs = {};
+window.onNativeHttp = (id, status, data) => { const f = nativeCbs[id]; if (f){ delete nativeCbs[id]; f({status, data}); } };
+/* 返回 {status, data}；binary 时 data 是 base64，否则是文本。status 0 表示没连上 */
+function httpCall(method, url, headers, body, binary){
+  if (NATIVE && window.Android.http) return new Promise(res => {
+    const id = 'c' + Date.now() + Math.random().toString(36).slice(2, 7);
+    nativeCbs[id] = res;
+    window.Android.http(method, url, JSON.stringify(headers || {}), body || '', !!binary, id);
+  });
+  return fetch(url, {method, headers, body: body || undefined}).then(async r => ({status: r.status, data: binary && r.ok ? await blobB64(await r.blob()) : await r.text()}))
+    .catch(e => ({status: 0, data: String(e.message || e)}));
+}
+const blobB64 = b => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result.slice(r.result.indexOf(',') + 1)); r.onerror = () => rej(r.error); r.readAsDataURL(b); });
+const b64Buf = b => Uint8Array.from(atob(b), c => c.charCodeAt(0)).buffer;
+function aliError(status, data){
+  let j = {}; try{ j = JSON.parse(data); }catch(e){}
+  const code = j.code || j.error?.code || '', msg = j.message || j.error?.message || String(data || '').slice(0, 160);
+  const mk = (t, fatal) => Object.assign(new Error(t), {fatal: !!fatal});
+  if (!status) return NATIVE ? mk('连不上阿里云，请检查手机网络') : mk('网页版连不上阿里云：它不允许网页直接调用。请用安卓 App，或在设置里填中转地址', true);
+  if (status === 401 || /InvalidApiKey|invalid_api_key/i.test(code)) return mk('API Key 无效：检查是否复制完整，以及 Key 的地域和接口地址是否一致', true);
+  if (/Arrearage/i.test(code + msg)) return mk('阿里云账户欠费，请先充值', true);
+  if (/FreeTier|AllocationQuota/i.test(code)) return mk('免费额度已用完，请在百炼控制台开启按量付费', true);
+  if (status === 429) return mk('请求太频繁，请稍后再试');
+  if (status === 403) return mk('没有权限：请在百炼控制台确认已开通这个模型（' + msg + '）', true);
+  if (status === 404 || /ModelNotFound|model_not_found/i.test(code)) return mk('找不到这个模型或接口地址，请检查设置（' + msg + '）', true);
+  return mk(msg + `（HTTP ${status}）`);
+}
+async function aliPost(path, body, {sse, c = cfg} = {}){
+  const h = {'Content-Type': 'application/json', Authorization: 'Bearer ' + c.aliKey};
+  if (sse) h['X-DashScope-SSE'] = 'enable';
+  const r = await httpCall('POST', c.aliBase + path, h, JSON.stringify(body));
+  if (r.status < 200 || r.status >= 300) throw aliError(r.status, r.data);
+  return sse ? r.data : JSON.parse(r.data);
+}
+async function retry(fn, n = 3){
+  for (let t = 0; ; t++) try{ return await fn(); }catch(e){ if (e.fatal || t >= n - 1) throw e; await sleep(800 * (t + 1)); }
+}
+const ALI_GEN = '/api/v1/services/aigc/multimodal-generation/generation';
+/* 朗读：接口返回一个临时 wav 地址，再下载下来 */
+async function aliTtsBuf(text, lang){
+  const j = await aliPost(ALI_GEN, {model: cfg.aliTts, input: {text, voice: lang === 'zh' ? cfg.aliVoiceZh : cfg.aliVoiceEn, language_type: lang === 'zh' ? 'Chinese' : 'English'}});
+  const a = j.output?.audio || {};
+  if (!a.url) throw new Error('没有返回语音');
+  const r = await httpCall('GET', a.url.replace(/^http:/, 'https:'), {}, '', true);
+  if (r.status !== 200) throw new Error(r.status ? `语音下载失败（HTTP ${r.status}）` : '语音下载失败，请检查网络');
+  return b64Buf(r.data);
+}
+/* 语音识别：单次最长 5 分钟，所以先转成 16kHz WAV，在安静处切成约 2 分钟一段，分别识别后再接起来 */
+async function aliWords(wav){
+  const pcm = new Int16Array(await wav.slice(44).arrayBuffer()), SR = 16000, cuts = [0];
+  while (pcm.length - cuts[cuts.length - 1] > 150 * SR) cuts.push(quietPoint(pcm, cuts[cuts.length - 1] + 100 * SR, cuts[cuts.length - 1] + 145 * SR));
+  cuts.push(pcm.length);
+  const parts = new Array(cuts.length - 1);
+  await pool(parts.fill(0).map((_, i) => i), 3, async i => {
+    parts[i] = await retry(async () => {
+      const seg = pcm.subarray(cuts[i], cuts[i + 1]);
+      const data = 'data:audio/wav;base64,' + await blobB64(new Blob([wavHeader(seg.length), seg], {type: 'audio/wav'}));
+      return parseAliAsr(await aliPost(ALI_GEN, {model: cfg.aliAsr,
+        input: {messages: [{role: 'user', content: [{type: 'input_audio', input_audio: {data}}]}]},
+        parameters: {format: 'wav', sample_rate: '16000', language_hints: ['en']}}, {sse: true}), cuts[i] / SR);
+    });
+  });
+  const words = parts.flatMap(x => x.words), segments = parts.flatMap(x => x.segments);
+  if (!words.length) throw new Error('没有识别到英语，请确认音频里有说话声');
+  return {text: segments.map(g => g.t).join(' '), duration: pcm.length / SR, words, segments};
+}
+/* 在 [from, to) 里找最安静的 0.3 秒，返回它的中点 */
+function quietPoint(pcm, from, to){
+  const W = 4800, H = 800; let best = to, low = Infinity;
+  for (let i = from; i + W <= to; i += H){
+    let e = 0; for (let k = i; k < i + W; k += 8) e += Math.abs(pcm[k]);
+    if (e < low){ low = e; best = i + W / 2; }
+  }
+  return best;
+}
+/* 流式结果：同一句会多次更新，每句只留最后一次 */
+function parseAliAsr(raw, off){
+  const evs = /^\s*\{/.test(raw) ? [raw] : raw.split(/\r?\n/).filter(l => l.startsWith('data:')).map(l => l.slice(5));
+  const byId = new Map(); let full = '';
+  for (const e of evs){
+    let j; try{ j = JSON.parse(e); }catch(x){ continue; }
+    if (j.code) throw aliError(j.status_code || 400, e);
+    const o = j.output || {};
+    if (o.text) full = o.text;
+    for (const x of (o.sentences || [o.sentence])) if (x?.text) byId.set(x.sentence_id ?? byId.size, x.words ? x : {...x, words: o.words || []});
+  }
+  const words = [], segments = [];
+  for (const x of [...byId.values()].sort((a, b) => a.begin_time - b.begin_time)){
+    const ws = aliSplitWords(x.words || []).map(w => ({w: w.w, s: off + w.s / 1000, e: off + w.e / 1000}));
+    if (!ws.length) continue;
+    words.push(...ws); segments.push({s: ws[0].s, e: ws[ws.length - 1].e, t: x.text.trim()});
+  }
+  /* 有文字却缺逐词时间时直接报错，不要悄悄少掉几句 */
+  const n = t => (t.match(/[A-Za-z0-9]/g) || []).length;
+  if (n(full) > 20 && n(words.map(w => w.w).join('')) < n(full) * 0.7) throw new Error('识别结果缺少逐词时间，请重试');
+  return {words, segments};
+}
+/* 百炼的“词”可能带空格（" World"）、可能是几个词（"this is"），也可能是半个词，统一整理成一个个单词 */
+function aliSplitWords(list){
+  const spaced = list.some(x => /^\s|\s$/.test(x.text || '')), out = [];
+  let open = false;                               // 上一片后面没有空格或标点，可能还没说完一个词
+  for (const x of list){
+    const t = x.text || '', toks = t.split(/\s+/).filter(Boolean); if (!toks.length){ open = false; continue; }
+    const total = toks.reduce((a, k) => a + k.length, 0), dur = x.end_time - x.begin_time;
+    let at = x.begin_time;
+    toks.forEach((k, i) => {
+      const e = at + dur * k.length / total, last = out[out.length - 1];
+      if (i === 0 && spaced && open && last && !/^\s/.test(t)){ last.w += k; last.e = e; }
+      else if (!/[A-Za-z0-9]/.test(k) && last) last.w += k;
+      else out.push({w: k, s: at, e});
+      at = e;
+    });
+    open = !/\s$/.test(t) && !(x.punctuation || '').trim();
+  }
+  return out;
+}
 
 /* ---------- 朗读：App 里用安卓系统 TTS，浏览器里用 speechSynthesis ---------- */
 let enVoices = [], zhVoices = [];
@@ -790,16 +947,20 @@ $('zhVoiceSel').onchange = e => LS.set('lh:zhvoice', e.target.value);
 const ttsAudio = new Audio();
 let speakToken = 0, speakResolve = null;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-const useAI = () => cfg.ttsEngine === 'ai' && !!cfg.openaiKey;
+const useAI = () => cfg.ttsEngine === 'ai' && !!mainKey();
 const ttsInstr = {
   en: 'Speak like a friendly native American English speaker in a relaxed, natural conversation. Use natural rhythm, linking and reductions; do not over-enunciate.',
   zh: '用自然、亲切的普通话朗读，像老师在给学生解释意思，语速适中，不要播音腔。'
 };
 async function aiSpeechUrl(text, lang){
-  const voice = lang === 'zh' ? cfg.ttsVoiceZh : cfg.ttsVoiceEn;
-  const model = cfg.ttsModel || 'gpt-4o-mini-tts';
+  const cn = CN(), voice = cn ? (lang === 'zh' ? cfg.aliVoiceZh : cfg.aliVoiceEn) : lang === 'zh' ? cfg.ttsVoiceZh : cfg.ttsVoiceEn;
+  const model = cn ? cfg.aliTts : cfg.ttsModel || 'gpt-4o-mini-tts';
   const key = [model, voice, lang, text].join('|');
   let blob = await DB.get('tts', key).catch(() => null);
+  if (!blob && cn){
+    blob = new Blob([await aliTtsBuf(text, lang)], {type: 'audio/wav'});
+    DB.put('tts', key, blob).catch(() => {});
+  }
   if (!blob){
     const body = {model, voice, input:text, response_format:'mp3'};
     if (/gpt-4o/.test(model)) body.instructions = ttsInstr[lang];
@@ -886,13 +1047,24 @@ $('testVoice').onclick = async () => {
   await sleep(500);
   await speakZh(['你想去商店吗', '你刚才是想去商店吗？']);
 };
+const ALI_DEFAULTS = {aliBase: ALI_BASE, aliAsr: 'fun-asr-flash-2026-06-15', aliModel: 'qwen-plus', aliTts: 'qwen3-tts-flash'};
+function readAliUI(){
+  cfg.region = $('region').value;
+  for (const k of ALI_FIELDS) cfg[k] = $(k).value.trim() || ALI_DEFAULTS[k] || '';
+  /* 控制台里复制的地址常带 /api/v1 或 /compatible-mode/v1，只留前面的域名部分 */
+  cfg.aliBase = cfg.aliBase.replace(/\/(api|compatible-mode)\/v1.*$/, '').replace(/\/+$/, '');
+}
 function readTtsUI(){
+  readAliUI();
   cfg.ttsEngine = $('ttsEngine').value; cfg.ttsVoiceEn = $('ttsVoiceEn').value; cfg.ttsVoiceZh = $('ttsVoiceZh').value;
   cfg.ttsModel = $('ttsModel').value.trim() || 'gpt-4o-mini-tts';
   if (!cfg.openaiKey) cfg.openaiKey = $('openaiKey').value.trim();
   if (!cfg.baseUrl) cfg.baseUrl = 'https://api.openai.com/v1';
 }
-function syncTtsUI(){ const ai = $('ttsEngine').value === 'ai'; $('aiVoiceBox').hidden = !ai; $('sysVoiceBox').hidden = ai; }
+function syncTtsUI(){
+  const ai = $('ttsEngine').value === 'ai', cn = $('region').value === 'cn';
+  $('aiVoiceBox').hidden = !ai || cn; $('aliVoiceBox').hidden = !ai || !cn; $('sysVoiceBox').hidden = ai;
+}
 $('ttsEngine').onchange = syncTtsUI;
 
 /* ---------- 音频库 ---------- */
@@ -905,14 +1077,14 @@ function save(){
 }
 const busy = new Set();
 async function renderLib(){
-  $('keyWarn').hidden = !!cfg.openaiKey;
+  syncRegionNotes();
   let list = [];
   try{ list = await DB.all('sess'); }catch(e){ $('homeStatus').textContent = '无法读取本地存储：' + e.message; }
   list.sort((a,b) => (b.lastOpened||b.added||0) - (a.lastOpened||a.added||0));
-  sessIndex = new Map(list.map(s => [s.key, s])); renderEps();
+  sessIndex = new Map(list.map(s => [s.key, s]));
   renderShelf();
   list = list.filter(s => !s.book);      // 听书的各节在书架里
-  if (!list.length){ $('lib').innerHTML = '<div class="empty">还没有音频。从上面的每日更新里选一期，或者导入自己的音频。</div>'; return; }
+  if (!list.length){ $('lib').innerHTML = '<div class="empty">还没有音频。点“导入音频”，选一段自己的英语音频开始。</div>'; return; }
   $('lib').innerHTML = list.map(s => {
     const pg = sessProgressText(s);
     let meta;
@@ -951,7 +1123,7 @@ async function importFile(f, opts = {}){
   if (!f) return;
   show('home');
   const st = $('homeStatus'); st.className = 'status';
-  if (f.size > 25*1048576){ st.className = 'status err'; st.textContent = `${f.name} 有 ${(f.size/1048576).toFixed(1)}MB，超过 Whisper 的 25MB 上限，请先压缩或剪短`; return; }
+  if (f.size > maxMB()*1048576){ st.className = 'status err'; st.textContent = `${f.name} 有 ${(f.size/1048576).toFixed(1)}MB，超过 ${maxMB()}MB 上限，请先压缩或剪短`; return; }
   const key = opts.key || (f.name + '|' + f.size);
   let s = await DB.get('sess', key);
   await DB.put('audio', key, f);
@@ -985,16 +1157,24 @@ async function whisperWords(f){
     words: j.words.map(w => ({w:w.word, s:+w.start, e:+w.end})),
     segments: (j.segments||[]).map(g => ({s:g.start, e:g.end, t:g.text.trim()}))};
 }
+/* 转写入口：按地区选服务 */
+async function asrWords(f, key){
+  if (!CN()) return whisperWords(f);
+  let wav;
+  try{ wav = await makePcm(f); }catch(e){ throw new Error('这个音频格式无法解码，请换成 mp3 或 wav'); }
+  if (key && !/wav/i.test(f.type || '')) DB.put('audio', key + '|pcm', wav).catch(() => {});   // 播放时直接用
+  return aliWords(wav);
+}
 async function transcribe(key){
   const st = $('homeStatus'); st.className = 'status';
-  if (!cfg.openaiKey){ st.className = 'status err'; st.textContent = '请先在设置里填写 OpenAI API Key，然后点音频开始转写'; renderLib(); return; }
+  if (!mainKey()){ st.className = 'status err'; st.textContent = `请先在设置里填写${keyName()}，然后点音频开始转写`; renderLib(); return; }
   const f = await DB.get('audio', key);
   let s = await DB.get('sess', key);
   if (!f || !s){ st.textContent = '找不到这段音频，请重新导入'; return; }
   busy.add(key); renderLib();
   st.textContent = `正在转写「${s.name}」，几分钟的音频通常需要 10～60 秒…`;
   try{
-    Object.assign(s, await whisperWords(f), {err: null});
+    Object.assign(s, await asrWords(f, key), {err: null});
     await DB.put('sess', key, s);
     busy.delete(key);
     st.textContent = '';
@@ -1087,9 +1267,10 @@ function planBook(){
   const secs = splitBook(raw);
   const mins = words / 150;
   bkDraft = {secs, words};
-  const cost = mins * 0.021;
+  const cost = CN() ? raw.length / 1e4 * 0.8 + mins * 60 * 0.00022 : mins * 0.021;
+  const unit = CN() ? '元' : '美元', who = CN() ? '阿里云百炼' : 'OpenAI';
   $('bkPlan').innerHTML = `<b>${words.toLocaleString()} 词 · 分成 ${secs.length} 节 · 朗读约 ${mins < 60 ? Math.round(mins) + ' 分钟' : (mins / 60).toFixed(1) + ' 小时'}</b>
-    <span class="hint">全部生成约 ${cost < 1 ? cost.toFixed(2) : cost.toFixed(1)} 美元（朗读 + 逐词时间，按 OpenAI 价格估算）。只有点开的节才会生成、才会扣费。</span>
+    <span class="hint">全部生成约 ${cost < 1 ? cost.toFixed(2) : cost.toFixed(1)} ${unit}（朗读 + 逐词时间，按 ${who} 价格估算）。只有点开的节才会生成、才会扣费。</span>
     <span class="hint">前几节：${secs.slice(0, 4).map((x, i) => `${i + 1}. ${esc(x.title)}（${x.words} 词）`).join('　')}${secs.length > 4 ? ' …' : ''}</span>`;
   $('bkCreate').disabled = false;
 }
@@ -1139,7 +1320,7 @@ async function openSection(b, i){
   if (genState[k]) return;
   const s = sessIndex.get(k) || await DB.get('sess', k).catch(() => null);
   if (s?.words?.length && await DB.get('audio', k).catch(() => null)) return openSession(k);
-  if (!cfg.openaiKey){ $('bkGenStatus').className = 'status err'; $('bkGenStatus').textContent = '请先在设置里填写 OpenAI API Key，朗读和逐词时间都要用到'; return; }
+  if (!mainKey()){ $('bkGenStatus').className = 'status err'; $('bkGenStatus').textContent = `请先在设置里填写${keyName()}，朗读和逐词时间都要用到`; return; }
   genSection(b, i, true);
 }
 
@@ -1152,7 +1333,7 @@ function ttsChunks(text){
     let cur = '';
     for (const x0 of sents){
       /* 没有标点的超长句子按空格硬切，保证每块不超过朗读接口的上限 */
-      const parts = x0.length <= 1200 ? [x0] : x0.match(/.{1,1000}(\s|$)/g).map(t => t.trim()).filter(Boolean);
+      const parts = x0.length <= 550 ? [x0] : x0.match(/.{1,500}(\s|$)/g).map(t => t.trim()).filter(Boolean);
       for (const x of parts){
         if (cur && (cur + ' ' + x).length > 300){ out.push({text: cur, gap: 0.3}); cur = x; }
         else cur = cur ? cur + ' ' + x : x;
@@ -1164,6 +1345,10 @@ function ttsChunks(text){
 }
 const BOOK_INSTR = 'Read this like a warm, engaging audiobook narrator. Natural pace, clear articulation, natural rhythm and linking between words. Do not add any words.';
 async function ttsPcm(text){
+  if (CN()) return retry(async () => {
+    const ab = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(await aliTtsBuf(text, 'en'));
+    return ab.getChannelData(0).slice();
+  });
   const model = cfg.ttsModel || 'gpt-4o-mini-tts';
   const body = {model, voice: cfg.ttsVoiceEn || 'coral', input: text, response_format: 'pcm'};
   if (/gpt-4o/.test(model)) body.instructions = BOOK_INSTR;
@@ -1214,7 +1399,7 @@ async function genSection(b, i, openWhenDone){
     const wav = await toWav16k(all, SR);
     const file = new File([wav], 'audio.wav', {type: 'audio/wav'});
     setG('生成逐词时间…');
-    const w = await whisperWords(file);
+    const w = await asrWords(file);
     const s = Object.assign({key: k, name: `${b.title} · ${sec.title}`, size: file.size, added: Date.now(), marks: [], round: 1, history: [],
       source: '听书', book: b.id, sec: i, srcText: sec.text, err: null}, w);
     await DB.put('audio', k, file);
@@ -1276,220 +1461,7 @@ function wavSlice(blob, t0, t1){
   return new Blob([wavHeader(s1 - s0), blob.slice(44 + s0 * 2, 44 + s1 * 2)], {type: 'audio/wav'});
 }
 
-/* ---------- 每日更新：播客订阅 ---------- */
-const DEFAULT_FEEDS = [
-  {id:'send',  title:'Simple English News Daily', note:'慢速新闻 · 工作日更新', url:'https://www.spreaker.com/show/4907677/episodes/feed'},
-  {id:'bbc6',  title:'BBC 6 Minute English',      note:'英式对话 · 每周',     url:'https://podcasts.files.bbci.co.uk/p02pc9tn.rss'},
-  {id:'bbcc',  title:'BBC Learning English Conversations', note:'地道表达 · 每周', url:'https://podcasts.files.bbci.co.uk/p02pc9zn.rss'},
-  {id:'npr',   title:'NPR News Now',              note:'正常语速新闻 · 每小时', url:'https://feeds.npr.org/500005/podcast.xml'},
-  {id:'voa',   title:'VOA Learning English',      note:'慢速 · 旧节目库',      url:'https://learningenglish.voanews.com/podcast/?count=30&zoneId=1689'},
-  {id:'voaai', title:'VOA As It Is',              note:'慢速新闻 · 旧节目库',  url:'https://learningenglish.voanews.com/podcast/?count=30&zoneId=3521'},
-];
-let feeds = LS.get('lh:feeds', null) || DEFAULT_FEEDS.map(f => ({...f}));
-let feedCache = LS.get('lh:feedcache', {});
-let feedFilter = LS.get('lh:feedfilter', 'all');
 let sessIndex = new Map();
-const epBusy = {};
-const STALE_DAYS = 120;
-const saveFeeds = () => LS.set('lh:feeds', feeds);
-
-/* 原生桥：抓取文本 / 下载文件（浏览器里直接用 fetch，可能被跨域拦截） */
-const nativeCbs = {};
-const cbId = () => 'c' + Date.now() + Math.random().toString(36).slice(2,7);
-window.onNativeFetch = (id, ok, data) => { const c = nativeCbs[id]; if (c){ delete nativeCbs[id]; ok ? c.res(data) : c.rej(new Error(data)); } };
-window.onNativeProgress = (id, done, total) => { const c = nativeCbs[id]; if (c && c.prog) c.prog(done, total); };
-window.onNativeDownload = (id, ok, data, mime) => { const c = nativeCbs[id]; if (c){ delete nativeCbs[id]; ok ? c.res({url:data, mime}) : c.rej(new Error(data)); } };
-function getText(url){
-  if (NATIVE && window.Android.fetchText) return new Promise((res, rej) => { const id = cbId(); nativeCbs[id] = {res, rej}; native('fetchText', url, id); });
-  return fetch(url).then(r => { if (!r.ok) throw new Error('HTTP ' + r.status); return r.text(); });
-}
-async function getBlob(url, prog){
-  if (NATIVE && window.Android.download){
-    const r = await new Promise((res, rej) => { const id = cbId(); nativeCbs[id] = {res, rej, prog}; native('download', url, id); });
-    const b = await (await fetch(r.url)).blob();
-    return b.type ? b : new Blob([b], {type: r.mime || 'audio/mpeg'});
-  }
-  const r = await fetch(url); if (!r.ok) throw new Error('HTTP ' + r.status);
-  return r.blob();
-}
-
-function parseDuration(v){
-  if (!v) return 0;
-  if (/^\d+$/.test(v)) return +v;
-  return v.split(':').reduce((a, x) => a * 60 + (+x || 0), 0);
-}
-function parseFeed(xml){
-  const doc = new DOMParser().parseFromString(xml, 'text/xml');
-  if (doc.querySelector('parsererror')) throw new Error('不是有效的 RSS 订阅地址');
-  const ch = doc.querySelector('channel');
-  if (!ch) throw new Error('不是播客订阅（RSS）');
-  const txt = (el, tag) => { const n = [...el.children].find(c => c.tagName === tag || c.localName === tag && tag.indexOf(':') < 0); return n ? n.textContent.trim() : ''; };
-  const items = [...ch.getElementsByTagName('item')].map(it => {
-    const enc = it.getElementsByTagName('enclosure')[0];
-    if (!enc || !enc.getAttribute('url')) return null;
-    const d = new Date(txt(it, 'pubDate'));
-    return {
-      guid: txt(it, 'guid') || enc.getAttribute('url'),
-      title: txt(it, 'title') || '未命名',
-      date: isNaN(d) ? 0 : d.getTime(),
-      url: enc.getAttribute('url'),
-      size: +enc.getAttribute('length') || 0,
-      type: enc.getAttribute('type') || '',
-      dur: parseDuration(txt(it, 'itunes:duration')),
-    };
-  }).filter(Boolean).sort((a,b) => b.date - a.date).slice(0, 30);
-  return {title: txt(ch, 'title'), items};
-}
-/* 网页版：内置订阅由 GitHub Actions 定时镜像到同一站点（feeds/*.json + audio/），绕开跨域限制 */
-const WEB = !NATIVE && /^https?:$/.test(location.protocol);
-let mirrorP = null;
-const mirror = () => mirrorP || (mirrorP = WEB ? fetch('feeds/index.json', {cache:'no-store'}).then(r => r.ok ? r.json() : null).catch(() => null) : Promise.resolve(null));
-async function refreshFeed(f){
-  const m = await mirror();
-  if (m && m.feeds && m.feeds[f.id]){
-    if (m.feeds[f.id].err) throw new Error(m.feeds[f.id].err);
-    const j = await (await fetch(`feeds/${f.id}.json`, {cache:'no-store'})).json();
-    const items = j.items.map(it => it.local ? {...it, url: it.local, cached: true} : {...it, cached: false});
-    feedCache[f.id] = {fetched: Date.now(), items, err: null, mirrored: true};
-    return {title: j.title, items};
-  }
-  let xml;
-  try{ xml = await getText(f.url); }
-  catch(e){ throw new Error(NATIVE ? e.message : '浏览器不允许网页直接读取这个订阅（跨域限制），请在安卓 App 里添加'); }
-  const data = parseFeed(xml);
-  feedCache[f.id] = {fetched: Date.now(), items: data.items, err: null};
-  if (!f.title && data.title) { f.title = data.title; saveFeeds(); }
-  return data;
-}
-let refreshing = false;
-async function refreshFeeds(force){
-  if (refreshing) return;
-  const due = feeds.filter(f => force || !feedCache[f.id] || Date.now() - feedCache[f.id].fetched > 3*3600e3);
-  if (!due.length){ renderEps(); return; }
-  refreshing = true;
-  $('feedStatus').className = 'status'; $('feedStatus').textContent = '正在获取最新节目…';
-  let fails = 0;
-  await Promise.all(due.map(f => refreshFeed(f).catch(e => { fails++; feedCache[f.id] = Object.assign(feedCache[f.id] || {items:[]}, {err: e.message, fetched: Date.now()}); })));
-  LS.set('lh:feedcache', feedCache);
-  refreshing = false;
-  $('feedStatus').textContent = fails ? `${fails} 个订阅获取失败，可以稍后点“刷新”重试` : '';
-  renderEps();
-}
-const isStale = f => { const c = feedCache[f.id]; const t = c?.items?.[0]?.date; return !!(t && Date.now() - t > STALE_DAYS * 864e5); };
-function relDate(t){
-  if (!t) return '';
-  const d = Math.floor((Date.now() - t) / 864e5);
-  if (d <= 0){ const h = Math.max(1, Math.floor((Date.now() - t) / 3600e3)); return h < 24 ? `${h} 小时前` : '今天'; }
-  if (d === 1) return '昨天';
-  if (d < 7) return `${d} 天前`;
-  const x = new Date(t); return `${x.getFullYear()}-${String(x.getMonth()+1).padStart(2,'0')}-${String(x.getDate()).padStart(2,'0')}`;
-}
-const epKey = (f, it) => 'ep|' + f.id + '|' + it.guid;
-function renderEps(){
-  if (!feeds.some(f => f.id === feedFilter)) feedFilter = 'all';
-  $('feedChips').innerHTML = `<button class="chip${feedFilter==='all'?' on':''}" data-f="all">最新</button>` +
-    feeds.map(f => `<button class="chip${feedFilter===f.id?' on':''}" data-f="${esc(f.id)}">${esc(f.title || '订阅')}${isStale(f) ? '<span class="stale">已停更</span>' : feedCache[f.id]?.err && !feedCache[f.id]?.items?.length ? '<span class="stale">获取失败</span>' : ''}</button>`).join('');
-  let rows = [];
-  if (feedFilter === 'all'){
-    for (const f of feeds) if (!isStale(f)) for (const it of (feedCache[f.id]?.items || []).slice(0, 4)) rows.push({f, it});
-    rows.sort((a,b) => b.it.date - a.it.date); rows = rows.slice(0, 12);
-  } else {
-    const f = feeds.find(f => f.id === feedFilter);
-    rows = (feedCache[f.id]?.items || []).map(it => ({f, it}));
-  }
-  if (!rows.length){
-    const f = feeds.find(f => f.id === feedFilter);
-    const err = f && feedCache[f.id]?.err;
-    $('eps').innerHTML = `<div class="empty">${refreshing ? '正在获取…' : err ? '获取失败：' + esc(err) : '还没有节目，点“刷新”获取。'}</div>`;
-    return;
-  }
-  $('eps').innerHTML = rows.map(({f, it}) => {
-    const k = epKey(f, it), s = sessIndex.get(k), b = epBusy[k];
-    let tag = '<span class="tag">新</span>';
-    if (!NATIVE && feedCache[f.id]?.mirrored && !it.cached && !s) tag = '<span class="tag doneTag" style="opacity:.6">仅 App</span>';
-    if (b) tag = `<span class="tag">${esc(b)}</span>`;
-    else if (s?.words?.length){
-      tag = `<span class="tag doneTag">${esc(sessProgressText(s).text)}</span>`;
-    } else if (s) tag = '<span class="tag">待转写</span>';
-    const mins = it.dur ? Math.round(it.dur / 60) + ' 分钟' : '';
-    return `<button class="ep${b ? ' busy' : ''}" data-f="${esc(f.id)}" data-g="${esc(it.guid)}">
-      <span class="t">${esc(it.title)}</span>${tag}
-      <span class="m">${feedFilter === 'all' ? `<span>${esc(f.title)}</span>` : ''}<span>${relDate(it.date)}</span>${mins ? `<span>${mins}</span>` : ''}</span></button>`;
-  }).join('');
-}
-$('feedChips').onclick = e => { const c = e.target.closest('[data-f]'); if (!c) return; feedFilter = c.dataset.f; LS.set('lh:feedfilter', feedFilter); renderEps(); };
-$('refreshFeeds').onclick = () => refreshFeeds(true);
-$('eps').onclick = e => {
-  const b = e.target.closest('.ep'); if (!b) return;
-  const f = feeds.find(f => f.id === b.dataset.f); const it = (feedCache[f.id]?.items || []).find(i => i.guid === b.dataset.g);
-  if (f && it) openEpisode(f, it);
-};
-async function openEpisode(f, it){
-  const k = epKey(f, it);
-  if (epBusy[k]) return;
-  const s = sessIndex.get(k);
-  if (s && await DB.get('audio', k)) return openSession(k);
-  if (!NATIVE && feedCache[f.id]?.mirrored && !it.cached){ $('feedStatus').className = 'status'; $('feedStatus').textContent = '网页版只能下载每个订阅最近几期，更早的节目请在安卓 App 里打开'; return; }
-  if (!cfg.openaiKey){ $('feedStatus').className = 'status err'; $('feedStatus').textContent = '请先在设置里填写 OpenAI API Key，转写需要用到'; return; }
-  epBusy[k] = '下载中'; renderEps();
-  $('feedStatus').className = 'status'; $('feedStatus').textContent = `正在下载「${it.title}」…`;
-  try{
-    let blob = await getBlob(it.url, (done, total) => {
-      epBusy[k] = total > 0 ? `下载 ${Math.round(done / total * 100)}%` : `下载 ${(done/1048576).toFixed(1)}MB`;
-      renderEps();
-    });
-    let note = '';
-    const LIMIT = 24 * 1048576;
-    if (blob.size > LIMIT){
-      /* 超过 Whisper 上限：mp3 可以直接按字节截取前一段 */
-      if (/mpeg|mp3/i.test(blob.type || it.type) || /\.mp3(\?|$)/i.test(it.url)){
-        const keep = LIMIT / blob.size;
-        note = it.dur ? `节目较长，只截取了前 ${Math.floor(it.dur * keep / 60)} 分钟` : '节目较长，只截取了前一部分';
-        blob = blob.slice(0, LIMIT, 'audio/mpeg');
-      } else throw new Error(`这一期有 ${(blob.size/1048576).toFixed(0)}MB，超过转写上限 25MB`);
-    }
-    const ext = /mp4|m4a|aac/i.test(blob.type) ? 'm4a' : /wav/i.test(blob.type) ? 'wav' : 'mp3';
-    const file = new File([blob], `episode.${ext}`, {type: blob.type || 'audio/mpeg'});
-    delete epBusy[k];
-    $('feedStatus').textContent = note;
-    await importFile(file, {key:k, name:it.title, source:f.title, note});
-  }catch(err){
-    delete epBusy[k];
-    $('feedStatus').className = 'status err'; $('feedStatus').textContent = '下载失败：' + err.message;
-    renderEps();
-  }
-}
-
-/* 订阅管理 */
-$('manageFeeds').onclick = () => { $('feedPanel').hidden = !$('feedPanel').hidden; renderFeedList(); };
-function renderFeedList(){
-  $('feedList').innerHTML = feeds.map(f => `<div class="feedrow"><b>${esc(f.title || '订阅')}${f.note ? ` <span class="hint">${esc(f.note)}</span>` : ''}</b><button data-rm="${esc(f.id)}">移除</button><span class="u">${esc(f.url)}</span></div>`).join('') || '<div class="hint">还没有订阅</div>';
-}
-$('feedList').onclick = e => {
-  const b = e.target.closest('[data-rm]'); if (!b) return;
-  feeds = feeds.filter(f => f.id !== b.dataset.rm); saveFeeds(); renderFeedList(); renderEps();
-};
-$('restoreFeeds').onclick = () => {
-  for (const d of DEFAULT_FEEDS) if (!feeds.some(f => f.id === d.id)) feeds.push({...d});
-  saveFeeds(); renderFeedList(); refreshFeeds(false);
-};
-$('addFeed').onclick = async () => {
-  const url = $('feedUrl').value.trim();
-  const st = $('feedStatus');
-  if (!/^https?:\/\//i.test(url)){ st.className = 'status err'; st.textContent = '请粘贴以 http 开头的订阅地址'; return; }
-  if (feeds.some(f => f.url === url)){ st.className = 'status'; st.textContent = '已经订阅过了'; return; }
-  st.className = 'status'; st.textContent = '正在检查订阅地址…';
-  const f = {id: 'u' + Date.now(), title: '', note: '自定义', url};
-  try{
-    const data = await refreshFeed(f);
-    if (!data.items.length) throw new Error('这个订阅里没有音频节目');
-    f.title = data.title || '自定义订阅';
-    feeds.push(f); saveFeeds(); LS.set('lh:feedcache', feedCache);
-    $('feedUrl').value = ''; feedFilter = f.id; LS.set('lh:feedfilter', feedFilter);
-    st.textContent = `已添加「${f.title}」`;
-    renderFeedList(); renderEps();
-  }catch(e){ st.className = 'status err'; st.textContent = '添加失败：' + e.message; }
-};
 
 /* ---------- 收藏夹：全局，所有音频共用 ---------- */
 let favs = [], favFilter = 'all', favDraft = null, favPrev = 'home';
@@ -2531,7 +2503,7 @@ $('cards').onclick = e => { const el = e.target.closest('[data-act], .w'); if (e
 
 /* ---------- AI ---------- */
 $('analyzeAll').onclick = () => analyze(marksOf(reviewRound).filter(m => !m.ana));
-const aiKey = () => cfg.aiProvider === 'claude' ? cfg.claudeKey : cfg.openaiKey;
+const aiKey = () => CN() ? cfg.aliKey : cfg.aiProvider === 'claude' ? cfg.claudeKey : cfg.openaiKey;
 async function analyze(list){
   const st = (view === 'drill' || view === 'fine') ? $('drillStatus') : $('reviewStatus');
   if (!list.length){ st.textContent = '都已经讲解过了'; return; }
@@ -2562,7 +2534,11 @@ async function callAI(system, user, maxTokens = 4000){
   const key = aiKey();
   if (!key) throw new Error('请先在设置里填写 AI 用的 API Key');
   let text;
-  if (cfg.aiProvider === 'claude'){
+  if (CN()){
+    const j = await aliPost('/compatible-mode/v1/chat/completions', {model: cfg.aliModel, max_tokens: maxTokens, enable_thinking: false,
+      response_format: {type: 'json_object'}, messages: [{role: 'system', content: system}, {role: 'user', content: user}]});
+    text = j.choices[0].message.content;
+  } else if (cfg.aiProvider === 'claude'){
     const j = await apiFetch('https://api.anthropic.com/v1/messages', {method:'POST',
       headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
       body: JSON.stringify({model:cfg.aiModel, max_tokens:maxTokens, system, messages:[{role:'user', content:user}]})});
@@ -2589,7 +2565,7 @@ async function translateSubs(){
   let s = S;
   if (!s?.sents?.length || translating === s.key) return;
   const st = $('listenStatus');
-  if (!aiKey()){ st.className = 'status err'; st.textContent = '中文字幕需要先在设置里填写 OpenAI 或 Claude 的 API Key'; return; }
+  if (!aiKey()){ st.className = 'status err'; st.textContent = '中文字幕需要先在设置里填写 API Key'; return; }
   translating = s.key;
   s.sentCn = s.sentCn || {};
   const texts = s.sents.map((_, k) => sentText(k)), n = texts.length, N = 30;
@@ -3192,9 +3168,8 @@ $('relisten').onclick = () => {
 /* ---------- 启动 ---------- */
 
 document.addEventListener('visibilitychange', () => { if (document.hidden){ contStop(); audio.pause(); stopSpeak(); } });
+for (const k of ['lh:feeds','lh:feedcache','lh:feedfilter']) try{ localStorage.removeItem(k); }catch(e){}   // 旧版播客订阅
 renderLib();
-renderEps();
-refreshFeeds(false);
 native('ready');
 </script>
 </body>

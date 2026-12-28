@@ -15,8 +15,7 @@
         android:allowBackup="false"
         android:icon="@mipmap/ic_launcher"
         android:label="听点"
-        android:theme="@style/AppTheme"
-        android:usesCleartextTraffic="true">
+        android:theme="@style/AppTheme">
 
         <activity
             android:name=".MainActivity"
