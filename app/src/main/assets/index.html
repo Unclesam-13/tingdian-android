@@ -354,7 +354,13 @@ textarea#bkText{font:15px/1.6 var(--f-body);color:var(--ink);background:var(--bg
       <span class="hint">一个 Key 就包含语音识别、翻译讲解和朗读。到 bailian.console.aliyun.com 开通并创建，地域选“华北2（北京）”。</span>
       <span class="hint" id="aliWebNote" hidden style="color:var(--err)">阿里云不允许网页直接调用。网页版要在下面填中转服务器的地址才能用；安卓 App 可以直接用。</span>
       <label class="f">接口地址<input type="text" id="aliBase" autocomplete="off" inputmode="url"></label>
-      <label class="f">语音识别模型<input type="text" id="aliAsr" autocomplete="off"></label>
+      <label class="f">语音识别模型
+        <select id="aliAsr">
+          <option value="qwen-audio-3.1-asr-flash">千问 3.1 识别（默认）</option>
+          <option value="qwen-audio-4-asr">千问 4 识别（2026 年 12 月底新出）</option>
+          <option value="fun-asr-flash-2026-06-15">Fun-ASR 识别</option>
+        </select></label>
+      <span class="hint">三个都会给出每个词的时间。换模型只影响之后导入的音频。</span>
       <label class="f">翻译讲解模型<input type="text" id="aliModel" autocomplete="off"></label>
     </div>
     <div id="intlBox" style="display:grid;gap:12px">
@@ -713,7 +719,9 @@ function guessRegion(){
 }
 const ALI_FIELDS = ['aliKey','aliBase','aliAsr','aliModel','aliTts','aliVoiceEn','aliVoiceZh'];
 let cfg = Object.assign({openaiKey:'', baseUrl:'https://api.openai.com/v1', aiProvider:'openai', aiModel:'gpt-4o-mini', claudeKey:'', lookback:2.2, lag:0.25, volMark:true, vibrate:true, ttsEngine:'ai', ttsVoiceEn:'coral', ttsVoiceZh:'nova', ttsModel:'gpt-4o-mini-tts',
-  region: guessRegion(), aliKey:'', aliBase:ALI_BASE, aliAsr:'fun-asr-flash-2026-06-15', aliModel:'qwen-plus', aliTts:'qwen3-tts-flash', aliVoiceEn:'Jennifer', aliVoiceZh:'Cherry'}, LS.get('lh:cfg', {}));
+  region: guessRegion(), aliKey:'', aliBase:ALI_BASE, aliAsr:'qwen-audio-3.1-asr-flash', aliModel:'qwen-plus', aliTts:'qwen3-tts-flash', aliVoiceEn:'Jennifer', aliVoiceZh:'Cherry'}, LS.get('lh:cfg', {}));
+/* v1.0.31 把当时的默认识别模型存进了设置，这里换成新的默认（只换一次，之后以用户选的为准） */
+if (!cfg.asrV){ if (cfg.aliAsr === 'fun-asr-flash-2026-06-15') cfg.aliAsr = 'qwen-audio-3.1-asr-flash'; cfg.asrV = 2; }
 const CN = () => cfg.region === 'cn';
 /* 转写和朗读用的 Key：大陆用阿里云百炼，海外用 OpenAI */
 const mainKey = () => CN() ? cfg.aliKey : cfg.openaiKey;
@@ -733,6 +741,7 @@ function loadCfgUI(){
   for (const k of ['region','openaiKey','baseUrl','aiProvider','aiModel','claudeKey','lookback','lag', ...ALI_FIELDS]) $(k).value = cfg[k];
   $('volMark').checked = cfg.volMark; $('vibrate').checked = cfg.vibrate;
   $('ttsEngine').value = cfg.ttsEngine; $('ttsVoiceEn').value = cfg.ttsVoiceEn; $('ttsVoiceZh').value = cfg.ttsVoiceZh; $('ttsModel').value = cfg.ttsModel;
+  if (!$('aliAsr').value){ $('aliAsr').add(new Option(cfg.aliAsr, cfg.aliAsr)); $('aliAsr').value = cfg.aliAsr; }
   syncRegionUI();
   $('claudeKeyWrap').hidden = cfg.aiProvider !== 'claude';
   $('settingsStatus').textContent = '';
@@ -783,11 +792,17 @@ $('testKey').onclick = async () => {
   if ($('region').value === 'cn'){
     const old = {...cfg}; readAliUI(); const t = {...cfg}; cfg = old;
     if (!t.aliKey){ st.className = 'status err'; st.textContent = '还没填阿里云百炼 API Key'; return; }
-    st.textContent = '正在测试…';
+    let step = '';
     try{
+      /* 翻译 → 朗读一句英文 → 把这句话识别回来，三项功能都真正跑一遍 */
+      step = '翻译'; st.textContent = '1/3 正在测试翻译…';
       await aliPost('/compatible-mode/v1/chat/completions', {model: t.aliModel, max_tokens: 5, messages: [{role: 'user', content: 'hi'}]}, {c: t});
-      st.textContent = '连接成功，Key 可用。记得点“保存”。';
-    }catch(e){ st.className = 'status err'; st.textContent = e.message; }
+      step = '朗读'; st.textContent = '2/3 正在测试朗读…';
+      const wav = await makePcm(new Blob([await aliTtsBuf('Good morning. This is a short listening test.', 'en', t)], {type: 'audio/wav'}));
+      step = '语音识别'; st.textContent = '3/3 正在测试语音识别…';
+      const r = await aliWords(wav, t);
+      st.textContent = `翻译、朗读、语音识别都正常。识别结果：“${r.text}”（${r.words.length} 个词都有时间）。记得点“保存”。`;
+    }catch(e){ st.className = 'status err'; st.textContent = step + '测试没通过：' + e.message; }
     return;
   }
   const key = $('openaiKey').value.trim(), base = ($('baseUrl').value.trim() || 'https://api.openai.com/v1').replace(/\/+$/,'');
@@ -841,8 +856,8 @@ async function retry(fn, n = 3){
 }
 const ALI_GEN = '/api/v1/services/aigc/multimodal-generation/generation';
 /* 朗读：接口返回一个临时 wav 地址，再下载下来 */
-async function aliTtsBuf(text, lang){
-  const j = await aliPost(ALI_GEN, {model: cfg.aliTts, input: {text, voice: lang === 'zh' ? cfg.aliVoiceZh : cfg.aliVoiceEn, language_type: lang === 'zh' ? 'Chinese' : 'English'}});
+async function aliTtsBuf(text, lang, c = cfg){
+  const j = await aliPost(ALI_GEN, {model: c.aliTts, input: {text, voice: lang === 'zh' ? c.aliVoiceZh : c.aliVoiceEn, language_type: lang === 'zh' ? 'Chinese' : 'English'}}, {c});
   const a = j.output?.audio || {};
   if (!a.url) throw new Error('没有返回语音');
   const r = await httpCall('GET', a.url.replace(/^http:/, 'https:'), {}, '', true);
@@ -850,7 +865,7 @@ async function aliTtsBuf(text, lang){
   return b64Buf(r.data);
 }
 /* 语音识别：单次最长 5 分钟，所以先转成 16kHz WAV，在安静处切成约 2 分钟一段，分别识别后再接起来 */
-async function aliWords(wav){
+async function aliWords(wav, c = cfg){
   const pcm = new Int16Array(await wav.slice(44).arrayBuffer()), SR = 16000, cuts = [0];
   while (pcm.length - cuts[cuts.length - 1] > 150 * SR) cuts.push(quietPoint(pcm, cuts[cuts.length - 1] + 100 * SR, cuts[cuts.length - 1] + 145 * SR));
   cuts.push(pcm.length);
@@ -859,9 +874,9 @@ async function aliWords(wav){
     parts[i] = await retry(async () => {
       const seg = pcm.subarray(cuts[i], cuts[i + 1]);
       const data = 'data:audio/wav;base64,' + await blobB64(new Blob([wavHeader(seg.length), seg], {type: 'audio/wav'}));
-      return parseAliAsr(await aliPost(ALI_GEN, {model: cfg.aliAsr,
+      return parseAliAsr(await aliPost(ALI_GEN, {model: c.aliAsr,
         input: {messages: [{role: 'user', content: [{type: 'input_audio', input_audio: {data}}]}]},
-        parameters: {format: 'wav', sample_rate: '16000', language_hints: ['en']}}, {sse: true}), cuts[i] / SR);
+        parameters: {format: 'wav', sample_rate: '16000', language_hints: ['en']}}, {sse: true, c}), cuts[i] / SR);
     });
   });
   const words = parts.flatMap(x => x.words), segments = parts.flatMap(x => x.segments);
@@ -884,7 +899,7 @@ function parseAliAsr(raw, off){
   for (const e of evs){
     let j; try{ j = JSON.parse(e); }catch(x){ continue; }
     if (j.code) throw aliError(j.status_code || 400, e);
-    const o = j.output || {};
+    const o = j.output || j;                      // 千问 4 的结果直接在最外层
     if (o.text) full = o.text;
     for (const x of (o.sentences || [o.sentence])) if (x?.text) byId.set(x.sentence_id ?? byId.size, x.words ? x : {...x, words: o.words || []});
   }
@@ -1047,7 +1062,7 @@ $('testVoice').onclick = async () => {
   await sleep(500);
   await speakZh(['你想去商店吗', '你刚才是想去商店吗？']);
 };
-const ALI_DEFAULTS = {aliBase: ALI_BASE, aliAsr: 'fun-asr-flash-2026-06-15', aliModel: 'qwen-plus', aliTts: 'qwen3-tts-flash'};
+const ALI_DEFAULTS = {aliBase: ALI_BASE, aliAsr: 'qwen-audio-3.1-asr-flash', aliModel: 'qwen-plus', aliTts: 'qwen3-tts-flash'};
 function readAliUI(){
   cfg.region = $('region').value;
   for (const k of ALI_FIELDS) cfg[k] = $(k).value.trim() || ALI_DEFAULTS[k] || '';
